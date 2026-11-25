@@ -1,11 +1,11 @@
 /**
  * @fileoverview Adaptador HTTP real de ProductoService que consume la Web API de ASP.NET Core 8.
- * Implementa comunicación REST estricta con manejo de parámetros de paginación y carga masiva.
+ * Normaliza contratos entre el backend y el frontend, mapeando GUIDs y entidades de catálogo.
  */
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ProductoService } from './producto.service';
 import {
@@ -19,22 +19,69 @@ import {
   ProductoFilterParams,
 } from '../../models/api-response.models';
 
-/**
- * Adaptador de infraestructura que realiza llamadas HTTP directas contra los endpoints de Productos en el backend.
- */
+interface BackendProductoDto {
+  id: string;
+  nombre: string;
+  codigoParte?: string;
+  codigo?: string;
+  descripcion?: string;
+  categoriaId: string | number;
+  nombreCategoria?: string;
+  precioVenta: number;
+  costo?: number;
+  stockActual: number;
+  stockMinimo: number;
+  estado?: number | string;
+  origen?: string;
+  ubicacion?: string;
+  marcaRepuesto?: string;
+  marcaVehiculo?: string;
+  condicion?: string;
+  activo: boolean;
+}
+
 @Injectable()
 export class ProductoHttpService extends ProductoService {
-  /** Cliente HTTP nativo inyectado mediante función inject */
   private readonly http: HttpClient = inject(HttpClient);
-
-  /** URL base del controlador de Productos resuelta desde el environment */
   private readonly apiUrl: string = `${environment.apiUrl}/Productos`;
 
-  /**
-   * Envía un lote masivo de repuestos parseados al endpoint de persistencia idempotente (Upsert).
-   * @param items Lista de repuestos extraídos por las estrategias de Excel.
-   * @returns Flujo observable con el balance cuantitativo de inserciones, actualizaciones y registros sin cambios.
-   */
+  private mapearCategoriaIdAGuid(categoriaId?: number): string {
+    const id = Number(categoriaId) || 1;
+    return `00000000-0000-0000-0000-${id.toString().padStart(12, '0')}`;
+  }
+
+  private normalizarProducto(dto: BackendProductoDto): Producto {
+    const parsedCategoriaId = Number(dto.categoriaId);
+    let catIdFinal = 1;
+    if (!isNaN(parsedCategoriaId) && parsedCategoriaId > 0) {
+      catIdFinal = parsedCategoriaId;
+    } else if (typeof dto.categoriaId === 'string') {
+      const match = dto.categoriaId.match(/-0*([1-9]\d*)$/);
+      if (match) {
+        catIdFinal = parseInt(match[1], 10);
+      }
+    }
+
+    return {
+      id: dto.id ? dto.id.toString() : '00000000-0000-0000-0000-000000000000',
+      codigo: (dto.codigoParte || dto.codigo || '').trim().toUpperCase(),
+      nombre: dto.nombre,
+      descripcion: dto.descripcion,
+      categoriaId: catIdFinal,
+      nombreCategoria: dto.nombreCategoria || 'General',
+      marcaRepuesto: dto.marcaRepuesto || 'GENÉRICO',
+      marcaVehiculo: dto.marcaVehiculo || 'MULTIMARCA',
+      condicion: (dto.condicion as any) || 'Nuevo',
+      origen: (dto.origen as any) || 'PROPIO_MACROLATAS',
+      ubicacion: dto.ubicacion || 'BODEGA PRINCIPAL',
+      costo: dto.costo ?? 0,
+      precioVenta: dto.precioVenta ?? 0,
+      stockActual: dto.stockActual ?? 0,
+      stockMinimo: dto.stockMinimo ?? 2,
+      activo: dto.activo ?? true,
+    };
+  }
+
   override cargaMasiva(
     items: CargaMasivaItemRequest[],
   ): Observable<CargaMasivaResponse> {
@@ -59,11 +106,6 @@ export class ProductoHttpService extends ProductoService {
     );
   }
 
-  /**
-   * Consulta el catálogo de repuestos en el servidor aplicando filtros y paginación.
-   * @param params Filtros de búsqueda textual, categoría, estado y límites de página.
-   * @returns Flujo observable con la página resultante y los metadatos de paginación.
-   */
   override getProductosPaginado(
     params: ProductoFilterParams,
   ): Observable<PagedResponse<Producto>> {
@@ -85,31 +127,65 @@ export class ProductoHttpService extends ProductoService {
     );
     httpParams = httpParams.set('pageSize', (params.pageSize ?? 10).toString());
 
-    return this.http.get<PagedResponse<Producto>>(`${this.apiUrl}/paginado`, {
-      params: httpParams,
-    });
+    return this.http
+      .get<PagedResponse<BackendProductoDto>>(`${this.apiUrl}/paginado`, {
+        params: httpParams,
+      })
+      .pipe(
+        map((response) => ({
+          ...response,
+          items: (response.items || []).map((dto) =>
+            this.normalizarProducto(dto),
+          ),
+        })),
+      );
   }
 
-  /**
-   * Registra un repuesto de manera individual en el sistema.
-   * @param request Datos de entrada para la creación del producto.
-   * @returns Flujo observable con el repuesto registrado.
-   */
   override createProducto(
     request: CreateProductoRequest,
   ): Observable<Producto> {
-    // Si viene un ID numérico o inválido, enviamos Guid.Empty ("00000000-0000-0000-0000-000000000000")
-    // para que el backend le asigne la categoría por defecto de forma segura.
     const payload = {
       nombre: request.nombre.trim(),
       codigoParte: request.codigo.trim().toUpperCase(),
       precioVenta: request.precioVenta,
+      costo: request.costo,
       stockInicial: request.stockActual,
       stockMinimo: request.stockMinimo,
-      estado: 0, // EstadoProducto.Nuevo
-      categoriaId: '00000000-0000-0000-0000-000000000000',
+      estado: 0,
+      categoriaId: this.mapearCategoriaIdAGuid(request.categoriaId),
+      ubicacion: request.ubicacion?.trim().toUpperCase() || 'BODEGA PRINCIPAL',
+      marcaRepuesto: request.marcaRepuesto || 'GENÉRICO',
+      marcaVehiculo: request.marcaVehiculo || 'MULTIMARCA',
+      condicion: request.condicion || 'Nuevo',
+      descripcion: request.descripcion?.trim() || '',
     };
 
-    return this.http.post<Producto>(this.apiUrl, payload);
+    return this.http
+      .post<BackendProductoDto>(this.apiUrl, payload)
+      .pipe(map((dto) => this.normalizarProducto(dto)));
+  }
+
+  override updateProducto(
+    id: string,
+    request: CreateProductoRequest,
+  ): Observable<Producto> {
+    const payload = {
+      nombre: request.nombre.trim(),
+      codigoParte: request.codigo.trim().toUpperCase(),
+      precioVenta: request.precioVenta,
+      costo: request.costo,
+      categoriaId: this.mapearCategoriaIdAGuid(request.categoriaId),
+      stockActual: request.stockActual,
+      stockMinimo: request.stockMinimo,
+      ubicacion: request.ubicacion?.trim().toUpperCase(),
+      marcaRepuesto: request.marcaRepuesto,
+      marcaVehiculo: request.marcaVehiculo,
+      condicion: request.condicion,
+      descripcion: request.descripcion?.trim(),
+    };
+
+    return this.http
+      .put<BackendProductoDto>(`${this.apiUrl}/${id}`, payload)
+      .pipe(map((dto) => this.normalizarProducto(dto)));
   }
 }

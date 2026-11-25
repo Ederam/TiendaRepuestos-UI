@@ -1,178 +1,355 @@
+// =============================================================================
+// Estilos del Catálogo de Inventario — MACROLATAS
+// =============================================================================
+
+:host {
+  display: block;
+  background-color: #0b1120;
+  min-height: 100%;
+}
+
 .inventario-page {
+  padding: 24px;
+  background-color: #0b1120;
+  box-sizing: border-box;
+
+  .inventario-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    .header-titles {
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #f8fafc;
+        letter-spacing: -0.5px;
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        font-size: 0.85rem;
+        color: #94a3b8;
+      }
+    }
+
+    // Botones anclados a la derecha
+    .header-buttons {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: auto;
+
+      .btn-importar {
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        background: rgba(56, 189, 248, 0.06);
+        height: 40px;
+        font-weight: 600;
+
+        &:hover {
+          background: rgba(56, 189, 248, 0.15);
+        }
+      }
+
+      .btn-nuevo {
+        background-color: #2563eb;
+        color: #ffffff;
+        font-weight: 700;
+        height: 40px;
+
+        &:hover {
+          background-color: #1d4ed8;
+        }
+      }
+    }
+  }
+
+  .controls-panel {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 14px;
+    margin-bottom: 20px;
 
-    .page-header {
+    .search-box-card {
+      background: #0f172a !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-radius: 10px;
+      padding: 0 16px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      .search-icon {
+        color: #94a3b8;
+      }
+
+      .native-search-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #f8fafc;
+        font-size: 0.9rem;
+
+        &::placeholder {
+          color: #64748b;
+        }
+      }
+
+      .btn-clear-search {
+        color: #94a3b8;
+      }
+    }
+
+    // Contenedor homologado de doble fila de píldoras (MARCA y TIPO)
+    .filters-container-unified {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 14px;
+
+      .filters-pills-row {
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 1rem;
+        gap: 10px;
 
-        .page-title {
-            margin: 0;
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: #0f172a;
+        .pills-row-title {
+          font-size: 0.72rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          color: #94a3b8;
+          min-width: 48px;
+          letter-spacing: 0.5px;
         }
 
-        .page-subtitle {
-            margin: 0.25rem 0 0;
-            font-size: 0.875rem;
-            color: #64748b;
+        &:first-child .pills-row-title {
+          color: #38bdf8;
         }
 
-        .btn-nuevo {
-            height: 42px;
+        .pills-wrapper {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          padding: 2px 0;
+
+          .pill-chip {
+            background: #182235;
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 4px 12px;
+            font-size: 0.75rem;
             font-weight: 600;
-            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+
+            &:hover {
+              background: #24324d;
+              color: #ffffff;
+              border-color: rgba(56, 189, 248, 0.4);
+            }
+
+            &.active {
+              background: #2563eb;
+              color: #ffffff;
+              border-color: #3b82f6;
+              box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+            }
+
+            &.brand-pill,
+            &.pill-brand {
+              background: rgba(56, 189, 248, 0.07);
+              border-color: rgba(56, 189, 248, 0.2);
+              color: #93c5fd;
+
+              &:hover {
+                background: rgba(56, 189, 248, 0.18);
+                color: #ffffff;
+              }
+
+              &.active {
+                background: #0284c7;
+                border-color: #38bdf8;
+                color: #ffffff;
+                box-shadow: 0 2px 8px rgba(2, 132, 199, 0.4);
+              }
+            }
+          }
         }
+      }
+    }
+  }
+
+  .loading-bar {
+    border-radius: 4px;
+    margin-bottom: 12px;
+  }
+
+  .table-container-card {
+    background: #0f172a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 12px;
+    overflow: hidden;
+
+    .table-responsive {
+      overflow-x: auto;
     }
 
-    .filters-card {
-        background-color: #ffffff;
-        border-radius: 8px;
-        padding: 0.75rem 1rem;
-        border: 1px solid #e2e8f0;
+    .custom-dark-table {
+      width: 100%;
+      background: transparent;
 
-        .search-field {
-            width: 100%;
-            max-width: 480px;
+      th.mat-header-cell {
+        background: #182235 !important;
+        color: #94a3b8 !important;
+        font-weight: 700;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 14px 16px;
+      }
+
+      td.mat-cell {
+        color: #f1f5f9 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 12px 16px;
+        font-size: 0.85rem;
+      }
+
+      tr.mat-row:hover {
+        background: rgba(255, 255, 255, 0.03) !important;
+      }
+
+      .code-pill {
+        font-family: monospace;
+        font-weight: 700;
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.12);
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+      }
+
+      .prod-desc-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+
+        .name-text {
+          font-weight: 600;
+          color: #f8fafc;
         }
-    }
 
-    .loading-bar {
-        border-radius: 4px;
-    }
+        .tags-group {
+          display: flex;
+          gap: 6px;
 
-    .table-container {
-        background-color: #ffffff;
-        border-radius: 8px;
-        overflow: hidden;
-        border: 1px solid #e2e8f0;
+          .tag {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 4px;
 
-        .inventory-table {
-            width: 100%;
-
-            th.mat-header-cell {
-                background-color: #f1f5f9;
-                color: #334155;
-                font-weight: 600;
-                font-size: 0.85rem;
-                padding: 1rem;
+            &.gen {
+              background: rgba(56, 189, 248, 0.15);
+              color: #38bdf8;
             }
 
-            td.mat-cell {
-                padding: 0.85rem 1rem;
-                color: #1e293b;
-                font-size: 0.875rem;
+            &.cond {
+              background: rgba(52, 211, 153, 0.15);
+              color: #34d399;
             }
-
-            .table-row:hover {
-                background-color: #f8fafc;
-            }
-
-            .text-right {
-                text-align: right;
-            }
-
-            .text-center {
-                text-align: center;
-            }
-
-            .badge-code {
-                font-family: monospace;
-                font-weight: 600;
-                background-color: #f1f5f9;
-                color: #0f172a;
-                padding: 4px 8px;
-                border-radius: 4px;
-                border: 1px solid #cbd5e1;
-            }
-
-            .product-info {
-                display: flex;
-                flex-direction: column;
-
-                .product-name {
-                    font-weight: 600;
-                    color: #0f172a;
-                }
-
-                .product-desc {
-                    color: #64748b;
-                    font-size: 0.75rem;
-                }
-            }
-
-            .price-tag {
-                font-weight: 700;
-                color: #047857;
-            }
-
-            .stock-indicator {
-                display: inline-flex;
-                align-items: center;
-                gap: 0.35rem;
-                padding: 4px 10px;
-                border-radius: 16px;
-                background-color: #f1f5f9;
-                color: #334155;
-
-                &.stock-critical {
-                    background-color: #fee2e2;
-                    color: #b91c1c;
-
-                    .stock-warn-icon {
-                        font-size: 16px;
-                        width: 16px;
-                        height: 16px;
-                        color: #dc2626;
-                    }
-                }
-            }
-
-            .status-pill {
-                padding: 2px 8px;
-                border-radius: 12px;
-                font-size: 0.75rem;
-                font-weight: 500;
-
-                &.status-active {
-                    background-color: #dcfce7;
-                    color: #15803d;
-                }
-
-                &.status-inactive {
-                    background-color: #f1f5f9;
-                    color: #64748b;
-                }
-            }
-
-            .empty-table-cell {
-                padding: 3rem 1rem;
-                text-align: center;
-
-                .empty-state {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    color: #94a3b8;
-
-                    .empty-icon {
-                        font-size: 48px;
-                        width: 48px;
-                        height: 48px;
-                        margin-bottom: 0.5rem;
-                    }
-
-                    p {
-                        margin: 0;
-                        font-size: 0.95rem;
-                    }
-                }
-            }
+          }
         }
+      }
+
+      .location-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.75rem;
+        color: #cbd5e1;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 3px 8px;
+        border-radius: 6px;
+
+        mat-icon {
+          font-size: 16px;
+          width: 16px;
+          height: 16px;
+          color: #94a3b8;
+        }
+      }
+
+      .price-val {
+        font-weight: 700;
+        color: #34d399;
+        font-size: 0.95rem;
+      }
+
+      .stock-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 3px 10px;
+        border-radius: 12px;
+
+        &.good {
+          color: #34d399;
+          background: rgba(52, 211, 153, 0.12);
+        }
+
+        &.low {
+          color: #fbbf24;
+          background: rgba(245, 158, 11, 0.15);
+        }
+
+        &.out {
+          color: #f87171;
+          background: rgba(239, 68, 68, 0.18);
+        }
+
+        .warn-icon {
+          font-size: 14px;
+          width: 14px;
+          height: 14px;
+        }
+      }
+
+      .btn-edit {
+        color: #94a3b8;
+
+        &:hover {
+          color: #38bdf8;
+          background: rgba(56, 189, 248, 0.1);
+        }
+      }
+
+      .text-right {
+        text-align: right;
+      }
+
+      .text-center {
+        text-align: center;
+      }
     }
+
+    mat-paginator {
+      background: #0f172a !important;
+      color: #94a3b8 !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  }
 }

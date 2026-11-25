@@ -1,4 +1,4 @@
-<div class="repuesto-dialog-container">
+<div class="repuesto-dialog-container notranslate" translate="no">
     <!-- Cabecera -->
     <div class="dialog-header">
         <div class="header-icon-title">
@@ -10,54 +10,56 @@
         </button>
     </div>
 
-    <!-- Contenido del Formulario -->
+    <!-- Formulario -->
     <mat-dialog-content class="dialog-body">
         <form [formGroup]="form" class="form-layout">
-            <!-- 1. Nombre Comercial con asistente y plantilla de un clic -->
+
+            <!-- Fila 1: Nombre y Plantillas de Ejemplo de un solo clic -->
             <div class="field-container">
                 <mat-form-field appearance="outline" class="w-full">
                     <mat-label>Nombre o Descripción Comercial*</mat-label>
                     <input matInput formControlName="nombre" placeholder="Ej: HYUNDAI ACCENT 98/05 FAROLA LH"
-                        (blur)="onNombreBlur()" autocomplete="off" />
+                        (input)="sincronizarCodigoConNombre()" (blur)="sincronizarCodigoConNombre()"
+                        class="notranslate" translate="no"
+                        autocomplete="off" />
                     @if (form.get('nombre')?.invalid && form.get('nombre')?.touched) {
                     <mat-error>El nombre del repuesto es obligatorio.</mat-error>
                     }
                 </mat-form-field>
-                <!-- Sugerencia rápida interactiva: Un clic y lo copia al campo -->
-                <div class="ejemplo-copiable">
-                    <span>Ejemplo rápido: </span>
-                    <button type="button" class="btn-chip-ejemplo"
-                        (click)="usarPlantillaEjemplo('HYUNDAI ACCENT 98/05 FAROLA LH')">
+
+                <div class="plantillas-bar">
+                    <span class="label-sugerido">Copiar plantilla de ejemplo:</span>
+                    <button type="button" class="btn-tag notranslate" translate="no" (click)="copiarPlantilla('HYUNDAI ACCENT 98/05 FAROLA LH')">
                         HYUNDAI ACCENT 98/05 FAROLA LH
                     </button>
-                    <button type="button" class="btn-chip-ejemplo"
-                        (click)="usarPlantillaEjemplo('CHEVROLET OPTRA 06/10 STOP RH')">
+                    <button type="button" class="btn-tag notranslate" translate="no" (click)="copiarPlantilla('CHEVROLET OPTRA 06/10 STOP RH')">
                         CHEVROLET OPTRA 06/10 STOP RH
                     </button>
                 </div>
             </div>
 
-            <!-- 2. Código SKU con botón Sugerir -->
-            <div class="code-generator-row">
+            <!-- Fila 2: Código con Asistente -->
+            <div class="code-row">
                 <mat-form-field appearance="outline" class="code-field">
                     <mat-label>Código de Repuesto / SKU*</mat-label>
-                    <input matInput formControlName="codigo" placeholder="Ej: F-200-LH-101" (blur)="onCodigoBlur()"
-                        class="input-code" />
-                    <mat-hint>Código interno de bodega o del fabricante.</mat-hint>
+                    <input matInput formControlName="codigo" placeholder="Ej: F-200-LH-101"
+                        (input)="onCodigoManualInput()" (blur)="onCodigoBlur()"
+                        class="input-code notranslate" translate="no" />
+                    <mat-hint>Código interno de almacén o de fabricante (se deduce del nombre).</mat-hint>
                     @if (form.get('codigo')?.invalid && form.get('codigo')?.touched) {
                     <mat-error>El código es obligatorio.</mat-error>
                     }
                 </mat-form-field>
 
-                <button type="button" mat-stroked-button class="btn-magic-sugerir" (click)="sugerirCodigoManual()"
-                    matTooltip="Generar código sugerido con base en el nombre">
+                <button type="button" mat-stroked-button class="btn-magic" (click)="sugerirCodigoManual()"
+                    matTooltip="Regenerar código sugerido basado en la descripción actual">
                     <mat-icon>auto_fix_high</mat-icon>
                     <span>Sugerir</span>
                 </button>
             </div>
 
-            <!-- 3. Fila de Clasificación: Categoría, Calidad y Condición -->
-            <div class="form-grid-3">
+            <!-- Fila 3: Clasificación -->
+            <div class="grid-3">
                 <mat-form-field appearance="outline">
                     <mat-label>Categoría*</mat-label>
                     <mat-select formControlName="categoriaId">
@@ -68,10 +70,10 @@
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
-                    <mat-label>Marca / Calidad</mat-label>
-                    <mat-select formControlName="marcaRepuesto">
+                    <mat-label>Marca / Fabricante</mat-label>
+                    <mat-select formControlName="marcaRepuesto" class="notranslate" translate="no">
                         @for (m of marcasRepuesto; track m) {
-                        <mat-option [value]="m">{{ m }}</mat-option>
+                        <mat-option [value]="m" class="notranslate" translate="no">{{ m }}</mat-option>
                         }
                     </mat-select>
                 </mat-form-field>
@@ -86,25 +88,25 @@
                 </mat-form-field>
             </div>
 
-            <!-- 4. Fila de Origen y Ubicación Física -->
-            <div class="form-grid-2">
+            <!-- Fila 4: Origen y Ubicación -->
+            <div class="grid-2">
                 <mat-form-field appearance="outline">
-                    <mat-label>Origen de Inventario</mat-label>
+                    <mat-label>Origen de Inventario*</mat-label>
                     <mat-select formControlName="origen">
-                        @for (o of origenes; track o) {
-                        <mat-option [value]="o">{{ o }}</mat-option>
+                        @for (o of origenesOpciones; track o.valor) {
+                        <mat-option [value]="o.valor">{{ o.etiqueta }}</mat-option>
                         }
                     </mat-select>
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
-                    <mat-label>Ubicación en Bodega</mat-label>
-                    <input matInput formControlName="ubicacion" placeholder="BODEGA PRINCIPAL" />
+                    <mat-label>Ubicación Física en Bodega</mat-label>
+                    <input matInput formControlName="ubicacion" placeholder="BODEGA PRINCIPAL" class="notranslate" translate="no" />
                 </mat-form-field>
             </div>
 
-            <!-- 5. Fila de Precios y Stock -->
-            <div class="form-grid-4">
+            <!-- Fila 5: Valores y Stock -->
+            <div class="grid-4">
                 <mat-form-field appearance="outline">
                     <mat-label>Costo (COP)</mat-label>
                     <input matInput type="number" formControlName="costo" min="0" />
@@ -116,7 +118,7 @@
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
-                    <mat-label>Stock Bodega*</mat-label>
+                    <mat-label>Stock en Bodega*</mat-label>
                     <input matInput type="number" formControlName="stockActual" min="0" />
                 </mat-form-field>
 
@@ -126,22 +128,22 @@
                 </mat-form-field>
             </div>
 
-            <!-- 6. Observaciones -->
+            <!-- Fila 6: Detalle -->
             <mat-form-field appearance="outline" class="w-full">
                 <mat-label>Detalle Adicional / Aplicación (Opcional)</mat-label>
-                <textarea matInput formControlName="descripcion" rows="2"
-                    placeholder="Observaciones o compatibilidad"></textarea>
+                <textarea matInput formControlName="descripcion" rows="2" class="notranslate" translate="no"
+                    placeholder="Observaciones o compatibilidad del repuesto"></textarea>
             </mat-form-field>
         </form>
     </mat-dialog-content>
 
-    <!-- Acciones / Botones -->
+    <!-- Botones de Acción -->
     <mat-dialog-actions class="dialog-footer">
         <button mat-button type="button" (click)="onCancelar()" class="btn-cancel">
             Cancelar
         </button>
         <button mat-flat-button color="primary" type="button" (click)="onGuardar()" [disabled]="form.invalid"
-            class="btn-submit">
+            class="btn-primary-fix">
             <mat-icon>save</mat-icon>
             <span>{{ data.modo === 'crear' ? 'Registrar Repuesto' : 'Actualizar Repuesto' }}</span>
         </button>

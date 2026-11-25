@@ -473,3 +473,186 @@ En tu equipo personal, con el contenedor de PostgreSQL encendido:
 PowerShell
 # En tu casa con Docker:
 docker exec -i tienda_repuestos_db psql -U dev_user -d pos_repuestos_db < backup_macrolatas.sql
+podman exec -t tienda_repuestos_db pg_dump -U dev_user -d pos_repuestos_db > backup_macrolatas.sql
+
+
+# En casa (importar):
+docker exec -i tienda_repuestos_db psql -U dev_user -d pos_repuestos_db < backup_macrolatas.sql
+
+# Comando correcto sin TTY para backups limpios:
+
+PowerShell
+podman exec tienda_repuestos_db pg_dump -U dev_user -d pos_repuestos_db > backup_macrolatas.sql
+
+# Plan de Despliegue: Backend (.NET 8) y Base de Datos (PostgreSQL en Railway)
+Para dejar el backend en la nube y accesible desde cualquier equipo, seguiremos esta secuencia paso a paso:
+
+[Paso 1] Crear Proyecto y Base de Datos PostgreSQL en Railway
+   ↓
+[Paso 2] Desplegar el Repositorio de Backend (TiendaRepuestos) en Railway
+   ↓
+[Paso 3] Configurar Variables de Entorno (ConnectionStrings, JWT, CORS)
+   ↓
+[Paso 4] Aplicar Migraciones EF Core remotas y Cargar Datos Iniciales (Seed / Dump)
+   ↓
+[Paso 5] Conectar Frontend (Angular) al nuevo dominio HTTPS de Railway
+
+# Crear la Base de Datos en Railway
+Ingresa a railway.app e inicia sesión con tu cuenta de GitHub (Ederam).
+Haz clic en + New Project $\rightarrow$ selecciona Provision PostgreSQL.
+En la pestaña Variables o Connect del servicio PostgreSQL recién creado, copia la variable DATABASE_URL o los datos individuales:
+PGHOST
+PGPORT
+PGDATABASE
+PGUSER
+PGPASSWORD
+
+# En el equipo de tu casa (con Docker):
+Cuando enciendas tu equipo personal:
+
+PowerShell
+# 1. Traer los últimos cambios
+git pull
+
+# 2. Levantar el contenedor local
+docker compose up -d
+
+# 3. Restaurar la base de datos (desde la carpeta donde esté el archivo .sql)
+docker exec -i tienda_repuestos_db psql -U dev_user -d pos_repuestos_db < backup_macrolatas.sql
+
+# Abre DBeaver en tu casa o ejecuta en terminal:
+
+PowerShell
+docker exec -i tienda_repuestos_db psql -U dev_user -d pos_repuestos_db -c 'SELECT "Origen", count(*) FROM productos GROUP BY "Origen";'
+
+# Protocolo de Pruebas de Verificación
+
+## Prueba de Bloqueo y Resaltado en Rojo:
+Agrega un repuesto con costo registrado (ej. $250.000).   
+En P. Unit, cambia el precio a $100.000 o $0.   
+Resultado esperado:
+La fila y el input se resaltan en rojo con el aviso ⚠️ Precio menor al costo o ⚠️ El precio debe ser mayor a cero.
+El botón inferior Cobrar se deshabilita automáticamente.
+Al volver a subir el precio por encima del costo, el borde rojo desaparece y el botón se activa.
+
+## Prueba de Activación de Cobro con Factura Electrónica:
+Activa el switch ¿Factura Electrónica (DIAN)?.
+Selecciona el cliente recién creado (1015394044 / Eder Camilo Ramirez).
+Resultado esperado: El botón Cobrar $1,250,000 se activa de inmediato en azul/rojo.
+
+## Prueba de Cobro Exitoso en Backend:
+Haz clic en Cobrar $1,250,000.
+La petición POST /api/Ventas responde con 200 OK (sin error 400 en metodoPago), se abre el modal del ticket térmico para impresión y la orden queda guardada en PostgreSQL.
+
+# Resumen de Cierre de Sesión y Checkpoint de ControlPersistencia Masiva Operativa: Más de 670 repuestos de Macrolatas cargados en PostgreSQL con soporte idempotente de sinCambios.Ergonomía UI: Tema oscuro corporativo forzado en :root, modal amplio a 720px y generador de SKU según la libreta física (F-200-LH-XXX).Módulo de Clientes: Implementado de punta a punta con su entidad Cliente, repositorio, servicio y controlador REST ClientesController verificado en Swagger.   Corrección de Contratos de Venta: Identificada la causa del error 400 por tipos Guid e identificadores numéricos de MetodoPago.   
+
+# ejecucion Front
+npm start: Levanta en http://localhost:4200 consumiendo tu backend local en https://localhost:7298/api.
+
+npm run start:mock: Levanta en http://localhost:4200 simulando todas las respuestas en memoria (útil para verificar exactamente lo que verá el usuario en Vercel antes de desplegar).
+
+npm run build: Empaqueta para Vercel usando environment.prod.ts (useMocks: true).
+
+# creacion de componentes de historial
+npx ng g c features/pos/ventas-historial --skip-tests --style=scss
+
+Flujo Recomendado al Terminar y Probar los Ajustes
+Para mantener el código sincronizado con los planes y la documentación sin agotar tokens ni perder el hilo, sigue este ciclo en cuatro pasos:
+
+[1. Código y Pruebas] ➔ 
+   [2. Bitácora Rápida] ➔ 
+      [3. Docs de Arquitectura] ➔ 
+         [4. Siguiente Tarea del Plan]
+
+# cierre de tarea en el hilo actual
+"Listo, ya probé los cambios y quedaron funcionales. Actualiza @MACROLATAS_ESTADO.md con este ajuste completado. Entrega solo el fragmento modificado."
+
+# para iniciar un nuevo hilo
+"Revisa @PLAN_DE_DESARROLLO.md y @MACROLATAS_ESTADO.md. ¿Cuál es la siguiente tarea prioritaria?"
+
+# documentacion para manejar el poryecto conectado al grafo
+# Protocolo para Nuevos Requerimientos o Mejoras
+El flujo estándar de ingeniería para garantizar orden, persistencia y cero pérdida de contexto entre casa y oficina sigue estos 5 pasos:
+
+┌─────────────────────────────────────────────────────────────┐
+│ 1. Actualizar MACROLATAS_ESTADO.md (Documentar intención)   │
+│ 2. Actualizar el Grafo si hubo cambios estructurales        │
+│ 3. Abrir Hilo Nuevo en Antigravity con Prompt Estructurado   │
+│ 4. Revisión, Verificación Funcional y Compilación           │
+│ 5. Commit de Git y Cierre de Tarea                          │
+└─────────────────────────────────────────────────────────────┘
+Paso A: Registrar en MACROLATAS_ESTADO.md
+Antes de pedir código, abre MACROLATAS_ESTADO.md y anota el requerimiento en la sección de pendientes.
+
+Ejemplo: Si vas a iniciar la Fase 2 (Modal de Nuevo Repuesto y Carga Masiva), marcas la Fase 1 como completada [x] y dejas la Fase 2 como activa [ ].
+
+Paso B: Refrescar el Grafo (si hubo cambios de arquitectura)
+Si en la tarea anterior creaste nuevos servicios, interfaces o componentes, refresca el grafo en la terminal con:
+
+PowerShell
+& "C:\DEV_ER\Mis Archivos\graphify\.venv\Scripts\python.exe" -m graphify update "C:\DEV_ER\Mis Archivos\Projects\Repuestos"
+(O ejecuta /graphify . dentro de Antigravity).
+
+Paso C: Iniciar el Nuevo Hilo con un Prompt de 4 Bloques
+En el nuevo hilo, no necesitas explicar todo el sistema desde cero; el archivo de estado y las reglas ya lo hacen por ti. Estructura el prompt siempre con este formato:
+
+Rol y Referencias:
+
+"Actúa como Ingeniero Senior de Software siguiendo MACROLATAS_ESTADO.md, las reglas en IA/ y consultando graphify-out/graph.json."
+
+Contexto inmediato:
+
+"La Fase 1 ya fue completada e integrada. Ahora abordaremos la Fase 2."
+
+Requerimientos específicos (Alcance atómico):
+
+"- Tarea 1: En el modal de Nuevo Repuesto, predeterminar Origen en PROPIO_MACROLATAS.
+
+- Tarea 2: Autogenerar SKU reactivo al cambiar la descripción comercial.
+
+- Tarea 3: Proteger marcas como DEPO con translate='no'.
+
+- Tarea 4: Formatear celdas vacías en la vista previa de Excel."
+
+Criterios de entrega y verificación:
+
+"Entrega componentes completos respetando SOLID, compila con npm start / ng build y entrega el resumen de archivos modificados."
+
+# URL desplegada del front
+https://tienda-repuestos-ui-xi.vercel.app/pos
+
+
+Ultimas pruebas ejecutadas
+
+Administrador
+camilo@repuestos.com
+Password123*
+
+Vendedor
+vendedor@repuestos.com
+Venta2026*
+
+
+**************
+
+cuando se utilizan los filtros y hay apenas dos o un repuesto la tarejeta se alarga hasta el limite y se ve mal y raro
+cuando hay un producto con disponibilidad mayor a 1 y se agrega uno o varios al ticket, no se ve en pantalla cuantos quedan disponibles
+
+Pruebas de lo desplegado
+CP01 — Control de Acceso, Autenticación y RBAC
+	No deja redireccionar por url si no esta logueado
+	1. **Inicio como Administrador:** Comprobar acceso a POS, Inventario / Catálogo y Reportes. RTA: CORRECTO
+	2. **Inicio como Vendedor:** Comprobar que en la barra lateral solo figura `Punto de Venta (POS)`. RTA: COMO VENDEDOR DEJA VER LOS 3 MENUS, sin embargo al dar click no permite la redireccion y sale el mensaje que debe ser administrador, en mi concepto deberian estar ocultos esos menus
+	3. **Bloqueo por URL (Guards):** Intentar ingresar directamente a `/inventario` con rol Vendedor. Debe redirigir y bloquear el acceso. RTA: Al intentar acceder por url colocando la ruta de inventario u otra no permite y sale la validacion
+	4. **Servicio Desconectado:** RTA: SALE EL MENSAJE CORRECTAMENTE
+CP02 — Ergonomía Visual, Tema y Contrastes (Dark Theme Forzado)
+	1. **Navegador en Modo Claro:** Abrir la aplicación en Edge o Chrome en modo incógnito sin extensiones. RTA: en la oficina no es posible abrir pestañas en modo incognito
+	2. **Validación de Paleta:** Verificar fondo azul noche profundo (`#0b1120`), tarjetas oscuras (`#0f172a`) y textos claros legibles. RTA. A nivel de diseño lo veo bien por ahora
+	3. **Botones de Acción:** Abrir el modal de creación de cliente y verificar que el botón _"Guardar Cliente"_ muestre fondo visible y texto blanco nítido. RTA: Se ve bien el noton de creacion de cliente
+	4. **Layout de Tarjetas en POS:** Confirmar que el contenedor de precio (`.card-footer`) permanezca anclado en la base sin solaparse sobre el nombre del repuesto ni sobre las insignias `IZQ (LH)` / `DER (RH)`. RTA: Lo veo bien, lo que si note es cuando realizo filtros y en la busqeuda apenas encuentra 1 o dos registros la tarjeta se alarga hasta el limite por abajo y se me hace que queda ya mucho espacio vacio.
+CP03 — Catálogo de Inventario y Filtros Híbridos (Píldoras + Texto)
+	1. **Chips de Familia Rápida:** En `/inventario`, hacer clic en el chip `Farolas`. La tabla debe proyectar exclusivamente farolas. RTA: Funcionando correctamente
+	2. **Búsqueda Combinada:** Estando activo el chip `Farolas`, escribir `Accent` en el buscador. El sistema debe combinar ambos criterios (Tipo AND Modelo) en menos de 100 ms. RTA: Filtro funcionando correcto , solo que como comente antes la tarjeta se alarga hacia abajo dejando mucho espacio
+	3. **Filtro Combinado Marca + Tipo:** Seleccionar una marca específica (ej. `Chevrolet`) y luego pulsar una píldora de tipo. Debe proyectar solo los repuestos que cumplan ambas condiciones sin dejar la grilla en blanco de forma errónea. RTA: Justo ene sta prueba seleccione chevrolet y encontro dos registros con la opcion todas en pieza y aparecen 2 registros, uno de ellos dice bumper con "u" y al dar click en la pildor a de BOMPERES no sale nada. Para este caso es mejor editar ese repuesto para que quede con el estandar "BOMPER", ETC. o que seria lo mejor. Esto sucede tanto en la opcion de POS como en inventario. Por otro lado veo diferencias en estos dos modulos con las pildoras. En POS aparecen MARCA y sus pildoras en MAYUSCULAS y debajo TIPO y sus pildoras en MAYUSCULAS. En Catalogo o Inventario aparecen muy distintas. Sale "Tipo de Pieza" Y las Pildoras abajo en otra fila y con la primera en Mayuscula. 
+	4. **Restablecer Filtros:** Hacer clic en `Todas` y limpiar el buscador; la grilla debe retornar a la paginación general. RTA: La limpieza funciona correctamente
+	

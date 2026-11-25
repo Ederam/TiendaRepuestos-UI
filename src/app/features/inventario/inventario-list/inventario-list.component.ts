@@ -1,4 +1,17 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+/**
+ * @fileoverview Componente de vista principal para el catálogo de inventario de MACROLATAS.
+ * Administra la consulta paginada en servidor, búsqueda reactiva con debounce,
+ * filtros rápidos combinables por Tipo de Repuesto y Marca de Vehículo (ergonomía de mostrador),
+ * y persistencia de creación y edición de repuestos.
+ */
+
+import {
+  Component,
+  OnInit,
+  inject,
+  signal,
+  WritableSignal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
@@ -14,6 +27,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { RouterLink } from '@angular/router';
 
 // Core
 import { ProductoService } from '../../../core/services/productos/producto.service';
@@ -23,8 +37,11 @@ import {
   CreateProductoRequest,
 } from '../../../core/models/producto.models';
 import { ProductoDialogComponent } from '../producto-dialog/producto-dialog.component';
-import { CATEGORIAS_REPUESTOS } from '@core/constants/categorias.constants';
-import { RouterLink } from '@angular/router';
+import {
+  FILTROS_TIPO_REPUESTO,
+  FILTROS_MARCA_VEHICULO,
+  FiltroRapidoOpcion,
+} from '@core/constants/categorias.constants';
 
 @Component({
   selector: 'app-inventario-list',
@@ -48,9 +65,9 @@ import { RouterLink } from '@angular/router';
   styleUrl: './inventario-list.component.scss',
 })
 export class InventarioListComponent implements OnInit {
-  private readonly productoService = inject(ProductoService);
-  private readonly dialog = inject(MatDialog);
-  private readonly notify = inject(NotificationService);
+  private readonly productoService: ProductoService = inject(ProductoService);
+  private readonly dialog: MatDialog = inject(MatDialog);
+  private readonly notify: NotificationService = inject(NotificationService);
 
   readonly displayedColumns: string[] = [
     'codigo',
@@ -62,13 +79,25 @@ export class InventarioListComponent implements OnInit {
     'acciones',
   ];
 
-  readonly productos = signal<Producto[]>([]);
-  readonly totalItems = signal<number>(0);
-  readonly pageSize = signal<number>(10);
-  readonly pageIndex = signal<number>(0);
-  readonly isLoading = signal<boolean>(false);
+  /** Colección inmutable de píldoras por Tipo de Repuesto */
+  readonly filtrosTipo: readonly FiltroRapidoOpcion[] = FILTROS_TIPO_REPUESTO;
 
-  readonly searchControl = new FormControl<string>('', { nonNullable: true });
+  /** Colección inmutable de píldoras por Marca de Vehículo */
+  readonly filtrosMarca: readonly FiltroRapidoOpcion[] = FILTROS_MARCA_VEHICULO;
+
+  readonly productos: WritableSignal<Producto[]> = signal<Producto[]>([]);
+  readonly totalItems: WritableSignal<number> = signal<number>(0);
+  readonly pageSize: WritableSignal<number> = signal<number>(10);
+  readonly pageIndex: WritableSignal<number> = signal<number>(0);
+  readonly isLoading: WritableSignal<boolean> = signal<boolean>(false);
+
+  /** Filtros seleccionados actualmente */
+  readonly filtroTipoSeleccionado: WritableSignal<string> = signal<string>('');
+  readonly filtroMarcaSeleccionada: WritableSignal<string> = signal<string>('');
+
+  readonly searchControl: FormControl<string> = new FormControl<string>('', {
+    nonNullable: true,
+  });
 
   ngOnInit(): void {
     this.cargarProductos();
@@ -84,12 +113,56 @@ export class InventarioListComponent implements OnInit {
       });
   }
 
+  /**
+   * Cambia o activa el filtro de Tipo de Repuesto (Farola, Stop, Bomper, etc.)
+   */
+  seleccionarFiltroTipo(valor: string): void {
+    this.filtroTipoSeleccionado.set(valor);
+    this.pageIndex.set(0);
+    this.cargarProductos();
+  }
+
+  /**
+   * Cambia o activa el filtro de Marca de Vehículo (Chevrolet, Renault, etc.)
+   */
+  seleccionarFiltroMarca(valor: string): void {
+    this.filtroMarcaSeleccionada.set(valor);
+    this.pageIndex.set(0);
+    this.cargarProductos();
+  }
+
+  /**
+   * Construye el término de búsqueda combinando el texto escrito, tipo y marca.
+   */
+  private construirCriterioBusqueda(): string {
+    const terminos: string[] = [];
+
+    const textoLibre: string = this.searchControl.value.trim();
+    if (textoLibre) {
+      terminos.push(textoLibre);
+    }
+
+    const tipo: string = this.filtroTipoSeleccionado();
+    if (tipo) {
+      terminos.push(tipo);
+    }
+
+    const marca: string = this.filtroMarcaSeleccionada();
+    if (marca) {
+      terminos.push(marca);
+    }
+
+    return terminos.join(' ');
+  }
+
   cargarProductos(): void {
     this.isLoading.set(true);
 
+    const criterioFinal: string = this.construirCriterioBusqueda();
+
     this.productoService
       .getProductosPaginado({
-        busqueda: this.searchControl.value,
+        busqueda: criterioFinal,
         soloActivos: true,
         pageNumber: this.pageIndex() + 1,
         pageSize: this.pageSize(),
@@ -118,14 +191,15 @@ export class InventarioListComponent implements OnInit {
 
   limpiarFiltro(): void {
     this.searchControl.setValue('');
+    this.filtroTipoSeleccionado.set('');
+    this.filtroMarcaSeleccionada.set('');
+    this.pageIndex.set(0);
+    this.cargarProductos();
   }
 
-  /**
-   * Abre el diálogo modal para crear un nuevo repuesto.
-   */
   abrirModalCrear(): void {
     const dialogRef = this.dialog.open(ProductoDialogComponent, {
-      width: '680px',
+      width: '720px',
       maxWidth: '95vw',
       panelClass: 'modal-sin-scroll',
       data: { modo: 'crear' },
@@ -137,9 +211,9 @@ export class InventarioListComponent implements OnInit {
       .subscribe((result: CreateProductoRequest | null) => {
         if (result) {
           this.productoService.createProducto(result).subscribe({
-            next: (creado) => {
+            next: (creado: Producto) => {
               this.notify.showSuccess(
-                `Repuesto "${creado.nombre}" registrado exitosamente.`,
+                `Repuesto "${creado.nombre}" (${creado.codigo}) registrado exitosamente.`,
               );
               this.cargarProductos();
             },
@@ -148,12 +222,11 @@ export class InventarioListComponent implements OnInit {
       });
   }
 
-  /**
-   * Abre el diálogo modal en modo edición con los datos del repuesto cargados.
-   */
   abrirModalEditar(prod: Producto): void {
     const dialogRef = this.dialog.open(ProductoDialogComponent, {
-      width: '640px',
+      width: '720px',
+      maxWidth: '95vw',
+      panelClass: 'modal-sin-scroll',
       data: { producto: prod, modo: 'editar' },
     });
 
@@ -161,16 +234,19 @@ export class InventarioListComponent implements OnInit {
       .afterClosed()
       .subscribe((result: CreateProductoRequest | null) => {
         if (result) {
-          const cat = CATEGORIAS_REPUESTOS.find(
-            (c) => c.id === result.categoriaId,
-          );
-          Object.assign(prod, {
-            ...result,
-            codigo: result.codigo.toUpperCase().trim(),
-            nombreCategoria: cat?.nombre || prod.nombreCategoria,
+          this.productoService.updateProducto(prod.id, result).subscribe({
+            next: (actualizado: Producto) => {
+              this.notify.showSuccess(
+                `Repuesto "${actualizado.nombre}" actualizado en base de datos.`,
+              );
+              this.cargarProductos();
+            },
+            error: () => {
+              this.notify.showError(
+                'No se pudo actualizar el repuesto en el servidor.',
+              );
+            },
           });
-          this.notify.showSuccess(`Repuesto "${prod.nombre}" actualizado.`);
-          this.cargarProductos();
         }
       });
   }

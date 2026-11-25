@@ -21,7 +21,7 @@ export type OrigenInventario =
  */
 export interface Producto {
   /** Identificador único autonumérico o subrogado */
-  id: number;
+  id: string;
   /** Código técnico o referencia de fabricante */
   codigo: string;
   /** Nombre comercial o descripción principal */
@@ -90,6 +90,8 @@ export interface CargaMasivaItemRequest {
   costo: number;
   precioVenta: number;
   stockActual: number;
+  /** Indica si el código SKU fue autogenerado automáticamente por venir vacío en la planilla */
+  esCodigoAutogenerado?: boolean;
 }
 
 /**
