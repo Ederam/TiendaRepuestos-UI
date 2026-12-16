@@ -35,6 +35,9 @@ export class AuthMockService extends AuthService {
     const esVendedor = credentials.email?.toLowerCase().includes('vendedor');
 
     const mockResponse: LoginResponse = {
+      id: esVendedor
+        ? '00000000-0000-0000-0000-000000000002'
+        : '00000000-0000-0000-0000-000000000001',
       token: 'mock-jwt-token-macrolatas',
       email:
         credentials.email ||
@@ -49,7 +52,7 @@ export class AuthMockService extends AuthService {
     );
   }
 
-  registrarUsuario(data: RegistroUsuarioRequest): Observable<any> {
+  registrarUsuario(data: RegistroUsuarioRequest): Observable<VendedorResumen> {
     const nuevo: VendedorResumen = {
       id: crypto.randomUUID(),
       nombreCompleto: data.nombreCompleto,

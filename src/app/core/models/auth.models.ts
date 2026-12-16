@@ -18,6 +18,8 @@ export interface LoginRequest {
  * Respuesta emitida por el backend tras un inicio de sesión exitoso.
  */
 export interface LoginResponse {
+  /** Identificador único (GUID) del usuario autenticado */
+  id?: string;
   /** Token JWT firmado con algoritmo HMAC-SHA256 */
   token: string;
   /** Correo del usuario autenticado */
@@ -44,6 +46,8 @@ export interface RegistroUsuarioRequest {
  * Excluye credenciales sensibles y almacena únicamente claims de presentación.
  */
 export interface UserSession {
+  /** Identificador único (GUID) del usuario activo */
+  id?: string;
   /** Correo del usuario activo */
   email: string;
   /** Rol asignado */

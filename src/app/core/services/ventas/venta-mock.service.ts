@@ -68,7 +68,7 @@ export class VentaMockService extends VentaService {
       clienteId: request.clienteId ?? null,
       clienteDocumento: request.clienteDocumento || '111111111111',
       clienteNombre: request.clienteNombre || 'CLIENTE MOSTRADOR',
-      usuarioId: usuarioActivo?.email || 'mock-user',
+      usuarioId: usuarioActivo?.id || usuarioActivo?.email || 'mock-user',
       nombreVendedor: usuarioActivo?.nombreCompleto || 'Atención Mostrador',
       subtotal: subtotalCalculado,
       impuesto: 0,

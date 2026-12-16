@@ -31,6 +31,13 @@ export abstract class AuthService {
 
   readonly currentUser = this._currentUser.asReadonly();
   readonly token = this._token.asReadonly();
+  readonly currentUserId = computed<string | null>(() => {
+    const idSesion: string | undefined = this._currentUser()?.id?.trim();
+    if (idSesion) {
+      return idSesion;
+    }
+    return this.extraerUserIdDesdeToken(this._token());
+  });
   readonly isAuthenticated = computed(
     () => !!this._token() && !this.isTokenExpired(),
   );
@@ -50,7 +57,7 @@ export abstract class AuthService {
   abstract login(credentials: LoginRequest): Observable<LoginResponse>;
 
   /** Registra un nuevo usuario (solo Administrador) vía POST /api/Auth/registro */
-  abstract registrarUsuario(data: RegistroUsuarioRequest): Observable<any>;
+  abstract registrarUsuario(data: RegistroUsuarioRequest): Observable<unknown>;
 
   /** Obtiene la lista de usuarios/vendedores activos vía GET /api/Usuarios/vendedores */
   abstract obtenerVendedores(): Observable<VendedorResumen[]>;
@@ -64,7 +71,11 @@ export abstract class AuthService {
   }
 
   protected handleAuthSuccess(res: LoginResponse): void {
+    const resolvedId: string | undefined =
+      res.id?.trim() || this.extraerUserIdDesdeToken(res.token) || undefined;
+
     const session: UserSession = {
+      id: resolvedId,
       email: res.email,
       rol: res.rol,
       nombreCompleto: res.nombreCompleto,
@@ -94,15 +105,63 @@ export abstract class AuthService {
     // Si es un token mock de desarrollo, consideramos que no expira
     if (token.startsWith('mock-jwt-token')) return false;
 
-    try {
-      const payloadBase64 = token.split('.')[1];
-      const decodedJson = atob(payloadBase64);
-      const decoded = JSON.parse(decodedJson) as { exp?: number };
+    const decoded = this.decodificarPayloadJwt(token);
+    if (!decoded) return true;
 
-      if (!decoded.exp) return false;
-      return Math.floor(Date.now() / 1000) >= decoded.exp;
+    const exp = decoded['exp'];
+    if (typeof exp !== 'number') return false;
+    return Math.floor(Date.now() / 1000) >= exp;
+  }
+
+  private extraerUserIdDesdeToken(token: string | null): string | null {
+    if (!token || token.startsWith('mock-jwt-token')) {
+      return null;
+    }
+
+    const decoded = this.decodificarPayloadJwt(token);
+    if (!decoded) {
+      return null;
+    }
+
+    const candidatos: unknown[] = [
+      decoded['sub'],
+      decoded[
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'
+      ],
+      decoded['nameid'],
+      decoded['id'],
+    ];
+
+    for (const valor of candidatos) {
+      if (typeof valor === 'string' && valor.trim().length > 0) {
+        return valor.trim();
+      }
+    }
+
+    return null;
+  }
+
+  private decodificarPayloadJwt(
+    token: string,
+  ): Record<string, unknown> | null {
+    try {
+      const partes: string[] = token.split('.');
+      if (partes.length < 2) {
+        return null;
+      }
+      const base64: string = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded: string = base64.padEnd(
+        base64.length + ((4 - (base64.length % 4)) % 4),
+        '=',
+      );
+      const decodedJson: string = atob(padded);
+      const parsed: unknown = JSON.parse(decodedJson);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+      return null;
     } catch {
-      return true;
+      return null;
     }
   }
 }

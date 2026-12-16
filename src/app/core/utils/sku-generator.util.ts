@@ -14,11 +14,19 @@ export const PREFIJOS_TIPO_REPUESTO: Record<string, string> = {
   DIRECCIONAL: 'D',
   DIRECCIONALES: 'D',
   CAPOT: 'CAP',
+  CAPOTS: 'CAP',
   BUMPER: 'BMP',
+  BUMPERS: 'BMP',
   BOMPER: 'BMP',
+  BOMPERES: 'BMP',
+  DEFENSA: 'BMP',
+  DEFENSAS: 'BMP',
   PERSIANA: 'PER',
+  PERSIANAS: 'PER',
   GUARDABARRO: 'GB',
+  GUARDABARROS: 'GB',
   ESPEJO: 'ESP',
+  ESPEJOS: 'ESP',
 };
 
 /**
@@ -34,6 +42,8 @@ export const DICCIONARIO_COLISION_SKU: Record<string, string> = {
   BOMPERES: 'B',
   BUMPER: 'B',
   BUMPERS: 'B',
+  DEFENSA: 'B',
+  DEFENSAS: 'B',
   CAPOT: 'C',
   CAPOTS: 'C',
   DIRECCIONAL: 'D',
@@ -45,6 +55,21 @@ export const DICCIONARIO_COLISION_SKU: Record<string, string> = {
   GUARDABARRO: 'GB',
   GUARDABARROS: 'GB',
 };
+
+/**
+ * Determina si un código SKU está vacío o corresponde a un prefijo genérico de respaldo
+ * (por ejemplo `REP-...` o `SIN-COD`), habilitando su recálculo automático según la descripción.
+ *
+ * @param codigo Código SKU actual del repuesto.
+ * @returns `true` si el código está vacío o usa un prefijo genérico; `false` si es un SKU específico.
+ */
+export function esCodigoSkuGenerico(codigo: string | null | undefined): boolean {
+  const normalizado: string = (codigo ?? '').trim().toUpperCase();
+  if (!normalizado) {
+    return true;
+  }
+  return /^(REP|SIN-COD)(?:-|$)/.test(normalizado);
+}
 
 /**
  * Tabla de códigos numéricos por marca automotriz según la libreta física de Macrolatas.
@@ -110,25 +135,18 @@ export function generarCodigoSugerido(
     }
   }
 
-  // 3. Detectar Posición / Lado
+  // 3. Detectar Posición / Lado (LH / RH)
   let lado: string = '';
-  if (
-    texto.includes(' LH') ||
-    texto.includes(' IZQ') ||
-    texto.includes('-LH')
-  ) {
+  if (/(?:^|[\s\-(/])(LH|IZQ|IZQUIERD[OA]?)(?:$|[\s\-)/])/.test(texto)) {
     lado = '-LH';
-  } else if (
-    texto.includes(' RH') ||
-    texto.includes(' DER') ||
-    texto.includes('-RH')
-  ) {
+  } else if (/(?:^|[\s\-(/])(RH|DER|DERECH[OA]?)(?:$|[\s\-)/])/.test(texto)) {
     lado = '-RH';
   }
 
-  const secuencia: string = consecutivo
-    ? consecutivo.toString().padStart(3, '0')
-    : Math.floor(100 + Math.random() * 900).toString();
+  const secuencia: string =
+    consecutivo !== undefined && consecutivo > 0
+      ? consecutivo.toString().padStart(3, '0')
+      : Math.floor(100 + Math.random() * 900).toString();
 
   return `${tipo}-${codigoMarca}${lado}-${secuencia}`;
 }

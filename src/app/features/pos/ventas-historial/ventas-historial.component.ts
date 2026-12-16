@@ -30,6 +30,13 @@ import { VentaResponse } from '../../../core/models/venta.models';
 import { TicketDialogComponent } from '../ticket-dialog/ticket-dialog.component';
 import { CarritoItem } from '../services/pos-cart.service';
 
+/** Opción estructurada del selector de auditoría por vendedor */
+export interface VendedorOption {
+  key: string;
+  nombre: string;
+  esUsuarioActual: boolean;
+}
+
 @Component({
   selector: 'app-ventas-historial',
   standalone: true,
@@ -59,6 +66,9 @@ export class VentasHistorialComponent implements OnInit {
   /** Indica si el usuario autenticado tiene rol Administrador para auditar por vendedor */
   readonly isAdmin = this.authService.isAdmin;
 
+  /** Identificador del usuario autenticado (extraído de sesión o JWT) */
+  readonly currentUserId = this.authService.currentUserId;
+
   /** Listado bruto de comprobantes registrados */
   private readonly _ventas = signal<VentaResponse[]>([]);
 
@@ -71,9 +81,7 @@ export class VentasHistorialComponent implements OnInit {
 
   /** Filtro reactivo por vendedor seleccionado (solo Administrador) */
   readonly vendedorSeleccionado = signal<string>('');
-  readonly vendedoresDisponibles = signal<{ key: string; nombre: string }[]>(
-    [],
-  );
+  readonly vendedoresDisponibles = signal<VendedorOption[]>([]);
   private vendedoresDirectorio: { key: string; nombre: string }[] = [];
 
   /** Columnas proyectadas en la grilla */
@@ -96,9 +104,11 @@ export class VentasHistorialComponent implements OnInit {
     let lista = this._ventas();
 
     if (vendedorFiltro) {
+      const filtroNormalizado: string = vendedorFiltro.toLowerCase();
       lista = lista.filter(
         (v) =>
-          v.usuarioId === vendedorFiltro || v.nombreVendedor === vendedorFiltro,
+          v.usuarioId?.toLowerCase() === filtroNormalizado ||
+          v.nombreVendedor?.toLowerCase() === filtroNormalizado,
       );
     }
 
@@ -124,6 +134,11 @@ export class VentasHistorialComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.isAdmin()) {
+      const usuarioActualId: string | null = this.currentUserId();
+      if (usuarioActualId) {
+        this.vendedorSeleccionado.set(usuarioActualId);
+      }
+      this.actualizarCatalogoVendedores([]);
       this.cargarDirectorioVendedores();
     }
     this.cargarHistorial();
@@ -188,32 +203,66 @@ export class VentasHistorialComponent implements OnInit {
   private actualizarCatalogoVendedores(ventas: VentaResponse[]): void {
     if (!this.isAdmin()) return;
 
-    const mapa = new Map<string, string>();
-    for (const dir of this.vendedoresDirectorio) {
-      if (dir.key && dir.nombre) {
-        mapa.set(dir.key, dir.nombre);
+    const usuarioActualId: string | null = this.currentUserId();
+    const usuarioActualIdLower: string | null =
+      usuarioActualId?.toLowerCase() ?? null;
+    const nombreUsuarioActual: string =
+      this.authService.currentUser()?.nombreCompleto?.trim() || 'Mi usuario';
+
+    const mapa = new Map<string, VendedorOption>();
+
+    const registrarOpcion = (rawKey: string, rawNombre: string): void => {
+      const key: string = rawKey.trim();
+      const nombre: string = rawNombre.trim();
+      if (!key || !nombre) {
+        return;
       }
+      const keyLower: string = key.toLowerCase();
+      const esActual: boolean =
+        usuarioActualIdLower !== null && keyLower === usuarioActualIdLower;
+      const claveCanon: string =
+        esActual && usuarioActualId ? usuarioActualId : key;
+
+      mapa.set(keyLower, {
+        key: claveCanon,
+        nombre,
+        esUsuarioActual: esActual,
+      });
+    };
+
+    if (usuarioActualId) {
+      registrarOpcion(usuarioActualId, nombreUsuarioActual);
+    }
+
+    for (const dir of this.vendedoresDirectorio) {
+      registrarOpcion(dir.key, dir.nombre);
     }
 
     if (this.vendedorSeleccionado()) {
       for (const item of this.vendedoresDisponibles()) {
-        mapa.set(item.key, item.nombre);
+        if (!mapa.has(item.key.toLowerCase())) {
+          registrarOpcion(item.key, item.nombre);
+        }
       }
     }
 
     for (const venta of ventas) {
-      const nombre = venta.nombreVendedor?.trim();
-      const key = (venta.usuarioId || nombre || '').trim();
-      if (key && nombre) {
-        mapa.set(key, nombre);
+      const nombre: string = venta.nombreVendedor?.trim() ?? '';
+      const key: string = (venta.usuarioId || nombre).trim();
+      if (key && nombre && !mapa.has(key.toLowerCase())) {
+        registrarOpcion(key, nombre);
       }
     }
 
-    this.vendedoresDisponibles.set(
-      Array.from(mapa.entries())
-        .map(([key, nombre]) => ({ key, nombre }))
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    const opcionesOrdenadas: VendedorOption[] = Array.from(mapa.values()).sort(
+      (a, b) => {
+        if (a.esUsuarioActual && !b.esUsuarioActual) return -1;
+        if (!a.esUsuarioActual && b.esUsuarioActual) return 1;
+        return a.nombre.localeCompare(b.nombre, 'es');
+      },
     );
+
+    this.vendedoresDisponibles.set(opcionesOrdenadas);
   }
 
   /**
