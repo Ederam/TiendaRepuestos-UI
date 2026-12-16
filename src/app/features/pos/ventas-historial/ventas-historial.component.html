@@ -35,10 +35,14 @@
         <mat-form-field appearance="outline" class="vendedor-select" subscriptSizing="dynamic">
             <mat-label>Auditoría por Vendedor</mat-label>
             <mat-select [value]="vendedorSeleccionado()" (selectionChange)="onVendedorChange($event.value)">
-                <mat-option value="">Todos los vendedores</mat-option>
+                <mat-option value="">Todas las ventas (Consolidado)</mat-option>
                 @for (vend of vendedoresDisponibles(); track vend.key) {
-                <mat-option [value]="vend.key" class="notranslate" translate="no">
-                    {{ vend.nombre }}
+                <mat-option [value]="vend.key">
+                    @if (vend.esUsuarioActual) {
+                    Mis ventas / Mi turno (<span class="notranslate" translate="no">{{ vend.nombre }}</span>)
+                    } @else {
+                    <span class="notranslate" translate="no">{{ vend.nombre }}</span>
+                    }
                 </mat-option>
                 }
             </mat-select>

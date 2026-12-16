@@ -37,7 +37,10 @@ import {
   CATEGORIAS_REPUESTOS,
   CategoriaOption,
 } from '../../../core/constants/categorias.constants';
-import { generarCodigoSugerido } from '../../../core/utils/sku-generator.util';
+import {
+  esCodigoSkuGenerico,
+  generarCodigoSugerido,
+} from '../../../core/utils/sku-generator.util';
 
 /**
  * Contrato de datos inyectados al abrir el diálogo modal.
@@ -120,10 +123,16 @@ export class ProductoDialogComponent implements OnInit {
   ];
 
   /**
-   * Bandera que determina si el usuario ha escrito manualmente un código SKU.
-   * Si es false, el código se actualiza automáticamente al cambiar el nombre del repuesto.
+   * Bandera que determina si el usuario ha escrito manualmente un código SKU específico.
+   * Si es false, el código se recalcula automáticamente al cambiar la descripción comercial.
    */
   codigoEditadoManualmente: boolean = false;
+
+  /** Descripción inicial cargada al abrir el modal para detectar modificaciones en edición */
+  private nombreInicial: string = '';
+
+  /** Correlativo numérico preservado durante la edición para evitar saltos aleatorios */
+  private correlativoActual?: number;
 
   /** Formulario reactivo tipado para la captura del repuesto */
   readonly form: FormGroup = this.fb.group({
@@ -170,18 +179,28 @@ export class ProductoDialogComponent implements OnInit {
   });
 
   /**
-   * Ciclo de inicialización: asigna el código en mayúsculas en modo edición
+   * Ciclo de inicialización: normaliza el código en mayúsculas en modo edición,
+   * habilita recálculo automático si el SKU previo está vacío o es genérico (ej. REP-...),
    * y garantiza el origen predeterminado PROPIO_MACROLATAS en modo creación.
    */
   ngOnInit(): void {
+    this.nombreInicial = (this.data.producto?.nombre ?? '').trim();
+
     if (this.data.modo === 'editar' && this.data.producto?.codigo) {
-      this.codigoEditadoManualmente = true;
+      const codigoNormalizado: string = this.data.producto.codigo
+        .toUpperCase()
+        .trim();
       this.form
         .get('codigo')
-        ?.setValue(this.data.producto.codigo.toUpperCase(), {
+        ?.setValue(codigoNormalizado, {
           emitEvent: false,
         });
+
+      const esGenerico: boolean = esCodigoSkuGenerico(codigoNormalizado);
+      this.codigoEditadoManualmente = !esGenerico;
+      this.correlativoActual = this.extraerCorrelativo(codigoNormalizado);
     } else {
+      this.codigoEditadoManualmente = false;
       // Garantizar que en modo creación el origen predeterminado sea PROPIO_MACROLATAS
       if (!this.form.get('origen')?.value) {
         this.form.patchValue({ origen: 'PROPIO_MACROLATAS' });
@@ -191,51 +210,86 @@ export class ProductoDialogComponent implements OnInit {
 
   /**
    * Se ejecuta cuando el usuario escribe en el campo código.
-   * Si el usuario borra por completo el código, rehabilita la sugerencia automática del SKU.
+   * Si el usuario borra por completo el código o ingresa un prefijo genérico (ej. REP-...),
+   * rehabilita la sugerencia automática del SKU.
    */
   onCodigoManualInput(): void {
-    const val = this.form.get('codigo')?.value;
-    this.codigoEditadoManualmente = !!(val && val.toString().trim().length > 0);
+    const val: string = String(this.form.get('codigo')?.value ?? '').trim();
+    if (!val || esCodigoSkuGenerico(val)) {
+      this.codigoEditadoManualmente = false;
+      this.correlativoActual = this.extraerCorrelativo(val);
+      return;
+    }
+    this.codigoEditadoManualmente = true;
   }
 
   /**
-   * Sincroniza o sugiere dinámicamente el código SKU a partir del nombre comercial.
-   * Se activa al escribir y en el evento blur de la descripción comercial.
-   * Si el operador no ha escrito un código manual (o si lo borró), actualiza el SKU.
+   * Sincroniza o recalcula dinámicamente el código SKU a partir de la descripción comercial.
+   * Se activa ante cambios (input/change) y en el evento blur del campo nombre.
+   * En creación y edición, si el código actual está vacío o corresponde a un prefijo genérico
+   * previo (ej. REP-...) o aún no ha sido fijado manualmente, recalcula el SKU según reglas de colisión.
    */
   sincronizarCodigoConNombre(): void {
-    if (this.data.modo === 'editar' && this.data.producto?.codigo) {
+    const nombreActual: string = String(this.form.get('nombre')?.value ?? '').trim();
+    if (nombreActual.length < 3) {
       return;
     }
 
-    const codigoActual = this.form.get('codigo')?.value;
-    const tieneCodigoManual =
-      this.codigoEditadoManualmente &&
-      codigoActual &&
-      codigoActual.toString().trim().length > 0;
+    const codigoActual: string = String(this.form.get('codigo')?.value ?? '').trim();
+    const esVacioOGenerico: boolean =
+      !codigoActual || esCodigoSkuGenerico(codigoActual);
 
-    if (!tieneCodigoManual) {
-      const nombreActual: string = this.form.get('nombre')?.value;
-      if (nombreActual && nombreActual.trim().length >= 3) {
-        const sugerido: string = generarCodigoSugerido(nombreActual);
-        if (sugerido) {
-          this.form.patchValue({ codigo: sugerido }, { emitEvent: false });
-        }
-      }
+    if (this.codigoEditadoManualmente && !esVacioOGenerico) {
+      return;
     }
+
+    const correlativoBase: number | undefined =
+      this.correlativoActual ?? this.extraerCorrelativo(codigoActual);
+    const sugerido: string = generarCodigoSugerido(nombreActual, correlativoBase);
+    if (!sugerido) {
+      return;
+    }
+
+    // En edición, si no se modificó la descripción y el nuevo SKU sigue siendo genérico, conservar el actual
+    if (
+      this.data.modo === 'editar' &&
+      nombreActual === this.nombreInicial &&
+      codigoActual &&
+      esCodigoSkuGenerico(sugerido)
+    ) {
+      return;
+    }
+
+    this.correlativoActual = this.extraerCorrelativo(sugerido);
+    this.codigoEditadoManualmente = false;
+    this.form.patchValue({ codigo: sugerido }, { emitEvent: false });
   }
 
   /**
    * Genera o regenera un código sugerido bajo demanda del operador mediante el botón de asistencia.
-   * Restablece la bandera de edición manual.
+   * Restablece la bandera de edición manual y asigna un nuevo correlativo.
    */
   sugerirCodigoManual(): void {
-    const nombreActual: string = this.form.get('nombre')?.value;
+    const nombreActual: string = String(this.form.get('nombre')?.value ?? '').trim();
     const sugerido: string = generarCodigoSugerido(nombreActual);
     if (sugerido) {
+      this.correlativoActual = this.extraerCorrelativo(sugerido);
       this.form.patchValue({ codigo: sugerido });
       this.codigoEditadoManualmente = false;
     }
+  }
+
+  /**
+   * Extrae el correlativo numérico final de un SKU (ej. `REP-0042` -> `42`), si existe.
+   */
+  private extraerCorrelativo(codigo: string | null | undefined): number | undefined {
+    const texto: string = (codigo ?? '').trim();
+    const match: RegExpMatchArray | null = /-(\d+)$/.exec(texto);
+    if (!match) {
+      return undefined;
+    }
+    const numero: number = Number.parseInt(match[1], 10);
+    return Number.isFinite(numero) && numero > 0 ? numero : undefined;
   }
 
   /**

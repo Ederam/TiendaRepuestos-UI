@@ -19,7 +19,8 @@
                 <mat-form-field appearance="outline" class="w-full">
                     <mat-label>Nombre o Descripción Comercial*</mat-label>
                     <input matInput formControlName="nombre" placeholder="Ej: HYUNDAI ACCENT 98/05 FAROLA LH"
-                        (input)="sincronizarCodigoConNombre()" (blur)="sincronizarCodigoConNombre()"
+                        (input)="sincronizarCodigoConNombre()" (change)="sincronizarCodigoConNombre()"
+                        (blur)="sincronizarCodigoConNombre()"
                         class="notranslate" translate="no"
                         autocomplete="off" />
                     @if (form.get('nombre')?.invalid && form.get('nombre')?.touched) {

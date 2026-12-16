@@ -26,8 +26,8 @@ export class AuthHttpService extends AuthService {
       .pipe(tap((response) => this.handleAuthSuccess(response)));
   }
 
-  registrarUsuario(data: RegistroUsuarioRequest): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/registro`, data, {
+  registrarUsuario(data: RegistroUsuarioRequest): Observable<unknown> {
+    return this.http.post<unknown>(`${this.apiUrl}/registro`, data, {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
