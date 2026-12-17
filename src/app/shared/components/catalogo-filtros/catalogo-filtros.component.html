@@ -1,0 +1,76 @@
+<div class="catalogo-filtros-wrapper" [class.mobile-mode]="isMobile()">
+    <!-- Cabecera colapsable exclusiva para móvil (< 768px) -->
+    @if (isMobile()) {
+    <div class="mobile-filters-header" role="button" tabindex="0" (click)="alternarPanelMovil()"
+        (keydown.enter)="alternarPanelMovil()" (keydown.space)="$event.preventDefault(); alternarPanelMovil()"
+        [attr.aria-expanded]="panelMovilAbierto()">
+        <div class="mobile-header-left">
+            <mat-icon class="filter-icon">tune</mat-icon>
+            <span class="mobile-title">Filtros</span>
+            @if (totalFiltrosActivos() > 0) {
+            <span class="active-count-badge">{{ totalFiltrosActivos() }}</span>
+            }
+        </div>
+
+        <div class="mobile-header-right">
+            @if (totalFiltrosActivos() > 0) {
+            <button type="button" class="btn-clear-inline" (click)="onLimpiar($event)">
+                Limpiar
+            </button>
+            }
+            <mat-icon class="chevron-icon">
+                {{ panelMovilAbierto() ? 'expand_less' : 'expand_more' }}
+            </mat-icon>
+        </div>
+    </div>
+    }
+
+    <!-- Contenido unificado de filas de chips (siempre visible en >= 768px, desplegable en < 768px) -->
+    @if (!isMobile() || panelMovilAbierto()) {
+    <div class="filters-rows-container">
+        <!-- Fila 1: ORIGEN -->
+        <div class="filter-row origin-row">
+            <span class="row-label">ORIGEN:</span>
+            <div class="chips-wrap">
+                @for (origen of filtrosOrigen; track origen.valor) {
+                <button type="button" class="filter-chip origin-chip notranslate" translate="no"
+                    [class.active]="origenSeleccionado() === origen.valor"
+                    [class.origin-own]="origen.valor === 'PROPIO'"
+                    [class.origin-ally]="origen.valor === 'ALIADO_EUROCAR'"
+                    (click)="origenChange.emit(origen.valor)">
+                    {{ origen.label }}
+                </button>
+                }
+            </div>
+        </div>
+
+        <!-- Fila 2: MARCA -->
+        <div class="filter-row brand-row">
+            <span class="row-label">MARCA:</span>
+            <div class="chips-wrap">
+                @for (marca of filtrosMarca; track marca.label) {
+                <button type="button" class="filter-chip brand-chip notranslate" translate="no"
+                    [class.active]="marcaSeleccionada() === marca.valor"
+                    (click)="marcaChange.emit(marca.valor)">
+                    {{ marca.label }}
+                </button>
+                }
+            </div>
+        </div>
+
+        <!-- Fila 3: TIPO -->
+        <div class="filter-row type-row">
+            <span class="row-label">TIPO:</span>
+            <div class="chips-wrap">
+                @for (tipo of filtrosTipo; track tipo.label) {
+                <button type="button" class="filter-chip type-chip notranslate" translate="no"
+                    [class.active]="tipoSeleccionado() === tipo.valor"
+                    (click)="tipoChange.emit(tipo.valor)">
+                    {{ tipo.label }}
+                </button>
+                }
+            </div>
+        </div>
+    </div>
+    }
+</div>

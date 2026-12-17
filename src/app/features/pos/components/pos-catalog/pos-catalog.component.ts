@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 // Angular Material
@@ -31,12 +32,15 @@ import { ProductoService } from '@core/services/productos/producto.service';
 import { NotificationService } from '@core/services/notification.service';
 import { PosCartService } from '../../services/pos-cart.service';
 import {
-  FILTROS_MARCAS_POS,
-  FILTROS_TIPOS_POS,
-  FiltroRapidoOpcion,
+  FiltroOrigenValor,
+  coincideFiltroOrigen,
   coincideSinonimoColision,
+  esOrigenPropio,
+  obtenerEtiquetaOrigen,
 } from '@core/constants/categorias.constants';
 import { obtenerPosicionLado } from '@core/utils/sku-generator.util';
+import { CatalogoFiltrosComponent } from '../../../../shared/components/catalogo-filtros/catalogo-filtros.component';
+import { ScrollTopButtonComponent } from '../../../../shared/components/scroll-top-button/scroll-top-button.component';
 
 @Component({
   selector: 'app-pos-catalog',
@@ -44,12 +48,15 @@ import { obtenerPosicionLado } from '@core/utils/sku-generator.util';
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    RouterLink,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
     MatTooltipModule,
+    CatalogoFiltrosComponent,
+    ScrollTopButtonComponent,
   ],
   templateUrl: './pos-catalog.component.html',
   styleUrl: './pos-catalog.component.scss',
@@ -59,19 +66,19 @@ export class PosCatalogComponent implements OnInit {
   private readonly notify = inject(NotificationService);
   readonly cartService = inject(PosCartService);
 
-  /** Estado de visibilidad del panel de ticket y contador de ítems (para laptops) */
+  /** Estado de visibilidad del panel lateral del ticket y contador de ítems (Escritorio >= 1024px) */
   readonly ticketVisible = input<boolean>(true);
+  readonly mostrarToggleTicket = input<boolean>(true);
   readonly cantidadEnTicket = input<number>(0);
   readonly toggleTicket = output<void>();
 
-  /** Helper compartido para detección de lado de colisión */
+  /** Helpers compartidos para detección de lado y origen */
   readonly obtenerPosicionLado = obtenerPosicionLado;
-
-  /** Píldoras de filtros ergonómicos para mostrador */
-  readonly filtrosMarca: readonly FiltroRapidoOpcion[] = FILTROS_MARCAS_POS;
-  readonly filtrosTipo: readonly FiltroRapidoOpcion[] = FILTROS_TIPOS_POS;
+  readonly esOrigenPropio = esOrigenPropio;
+  readonly obtenerEtiquetaOrigen = obtenerEtiquetaOrigen;
 
   /** Señales de filtros */
+  readonly filtroOrigen = signal<FiltroOrigenValor>('');
   readonly filtroMarca = signal<string>('');
   readonly filtroTipo = signal<string>('');
   readonly textoBusqueda = signal<string>('');
@@ -87,10 +94,11 @@ export class PosCatalogComponent implements OnInit {
   readonly searchControl = new FormControl<string>('', { nonNullable: true });
 
   /**
-   * Filtro reactivo puro con Signals que cruza (Texto AND Marca AND Tipo)
-   * y calcula el stock disponible descontando unidades en ticket.
+   * Filtro reactivo puro con Signals que cruza (Origen AND Texto AND Marca AND Tipo),
+   * priorizando existencias disponibles e inventario propio (MACROLATAS) primero.
    */
   readonly productosDisponibles = computed(() => {
+    const origen = this.filtroOrigen();
     const texto = this.textoBusqueda().toLowerCase().trim();
     const marca = this.filtroMarca().toUpperCase().trim();
     const tipo = this.filtroTipo().toUpperCase().trim();
@@ -98,6 +106,11 @@ export class PosCatalogComponent implements OnInit {
     const itemsCarrito = this.cartService.items();
 
     const filtrados = base.filter((prod) => {
+      // 0. Filtro por Origen de Inventario
+      if (origen && !coincideFiltroOrigen(prod.origen, origen)) {
+        return false;
+      }
+
       // 1. Filtro por Texto (multi-token AND)
       if (texto) {
         const tokens = texto.split(/\s+/).filter(Boolean);
@@ -124,24 +137,30 @@ export class PosCatalogComponent implements OnInit {
     });
 
     const proyectados = filtrados.map((prod: Producto) => {
-      const enCarrito = itemsCarrito.find(
-        (c) => c.producto.codigo === prod.codigo,
+      const cantidadEnCarrito: number = this.obtenerCantidadEnCarrito(prod);
+      const stockDisponible: number = Math.max(
+        0,
+        prod.stockActual - cantidadEnCarrito,
       );
-      const cantidadEnCarrito = enCarrito ? enCarrito.cantidad : 0;
-      const stockDisponible = Math.max(0, prod.stockActual - cantidadEnCarrito);
 
       return {
         ...prod,
+        cantidadEnTicket: cantidadEnCarrito,
         stockDisponibleVisual: stockDisponible,
       };
     });
 
-    // Ordenar con existencias primero
+    // Mantener visibles los repuestos con stock físico > 0 (incluyendo los que ya están en ticket)
+    // y priorizar inventario propio (MACROLATAS) antes de aliados; enviar solo agotados de bodega al final
     return proyectados.sort((a, b) => {
-      if (a.stockDisponibleVisual > 0 && b.stockDisponibleVisual === 0)
-        return -1;
-      if (a.stockDisponibleVisual === 0 && b.stockDisponibleVisual > 0)
-        return 1;
+      if (a.stockActual > 0 && b.stockActual <= 0) return -1;
+      if (a.stockActual <= 0 && b.stockActual > 0) return 1;
+
+      const aPropio: boolean = esOrigenPropio(a.origen);
+      const bPropio: boolean = esOrigenPropio(b.origen);
+      if (aPropio && !bPropio) return -1;
+      if (!aPropio && bPropio) return 1;
+
       return 0;
     });
   });
@@ -200,6 +219,7 @@ export class PosCatalogComponent implements OnInit {
       .getProductosPaginado({
         busqueda: query,
         soloActivos: true,
+        origen: this.filtroOrigen() || undefined,
         pageNumber: 1,
         pageSize: 60,
       })
@@ -222,6 +242,12 @@ export class PosCatalogComponent implements OnInit {
     }
   }
 
+  /** Selecciona el filtro rápido de origen de inventario */
+  seleccionarFiltroOrigen(valor: FiltroOrigenValor): void {
+    this.filtroOrigen.set(valor);
+    this.buscarProductos();
+  }
+
   /** Selecciona o alterna píldora de marca */
   seleccionarFiltroMarca(valor: string): void {
     this.filtroMarca.set(valor);
@@ -238,6 +264,7 @@ export class PosCatalogComponent implements OnInit {
   limpiarFiltros(): void {
     this.searchControl.setValue('');
     this.textoBusqueda.set('');
+    this.filtroOrigen.set('');
     this.filtroMarca.set('');
     this.filtroTipo.set('');
     this.buscarProductos();
@@ -273,13 +300,18 @@ export class PosCatalogComponent implements OnInit {
    * Si ya no hay unidades disponibles, aborta la operación de inmediato.
    */
   agregarAlCarrito(producto: Producto): void {
-    const cantEnTicket = this.obtenerCantidadEnCarrito(producto);
-    const stockDisponible = Math.max(0, producto.stockActual - cantEnTicket);
+    if (producto.stockActual <= 0) {
+      return;
+    }
 
+    const cantEnTicket: number = this.obtenerCantidadEnCarrito(producto);
+    const stockDisponible: number = Math.max(
+      0,
+      producto.stockActual - cantEnTicket,
+    );
+
+    // Si todas las existencias ya están en el ticket, ignorar clic silenciosamente sin disparar toast de error
     if (stockDisponible <= 0) {
-      this.notify.showWarning(
-        `No es posible agregar más unidades. El repuesto "${producto.nombre}" ya tiene todas sus existencias (${producto.stockActual} u.) en el ticket.`,
-      );
       return;
     }
 

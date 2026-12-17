@@ -1,5 +1,36 @@
 <div class="catalog-container">
-    <!-- Buscador Reactivo, Selector de Modo de Vista y Doble Fila de Píldoras -->
+    <!-- Encabezado Compacto del Módulo POS y Acciones Directas (Historial + Ticket) -->
+    <header class="pos-module-header">
+        <div class="pos-title-group">
+            <h1>Punto de Venta (POS)</h1>
+            <span class="pos-subtitle">Mostrador y facturación rápida de repuestos</span>
+        </div>
+
+        <div class="pos-top-actions">
+            <a routerLink="/pos/historial" class="btn-pos-historial"
+                matTooltip="Consultar comprobantes e historial de ventas">
+                <mat-icon>history</mat-icon>
+                <span>Historial</span>
+            </a>
+
+            <!-- Botón de Colapso / Recuperación del Panel de Ticket en Escritorio (>= 1024px) -->
+            @if (mostrarToggleTicket()) {
+            <button type="button" class="btn-toggle-ticket"
+                [class.collapsed]="!ticketVisible()"
+                [class.has-items]="!ticketVisible() && cantidadEnTicket() > 0"
+                (click)="toggleTicket.emit()"
+                [matTooltip]="ticketVisible() ? 'Ocultar panel de ticket para expandir el catálogo' : 'Mostrar panel de ticket de venta'">
+                @if (ticketVisible()) {
+                <span>&lt; Ocultar Ticket</span>
+                } @else {
+                <span>Ver Ticket ({{ cantidadEnTicket() }}) &gt;</span>
+                }
+            </button>
+            }
+        </div>
+    </header>
+
+    <!-- Buscador Reactivo y Selector de Modo de Vista -->
     <div class="search-bar-card">
         <div class="search-row-wrapper">
             <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
@@ -7,7 +38,7 @@
                 <input matInput [formControl]="searchControl" placeholder="Escriba para filtrar repuestos..."
                     autocomplete="off" />
                 <mat-icon matPrefix>search</mat-icon>
-                @if (searchControl.value || filtroMarca() || filtroTipo()) {
+                @if (searchControl.value || filtroOrigen() || filtroMarca() || filtroTipo()) {
                 <button mat-icon-button matSuffix (click)="limpiarFiltros()" matTooltip="Restablecer filtros">
                     <mat-icon>close</mat-icon>
                 </button>
@@ -25,52 +56,18 @@
                     <mat-icon>view_list</mat-icon>
                 </button>
             </div>
-
-            <!-- Botón de Colapso / Expansión del Panel de Ticket para Laptops -->
-            <button type="button" class="btn-toggle-ticket"
-                [class.collapsed]="!ticketVisible()"
-                [class.has-items]="!ticketVisible() && cantidadEnTicket() > 0"
-                (click)="toggleTicket.emit()"
-                [matTooltip]="ticketVisible() ? 'Ocultar panel de ticket para expandir el catálogo' : 'Mostrar panel de ticket de venta'">
-                @if (ticketVisible()) {
-                <span>&lt; Ocultar Ticket</span>
-                } @else {
-                <span>Ver Ticket ({{ cantidadEnTicket() }}) &gt;</span>
-                }
-            </button>
-        </div>
-
-        <!-- Doble Fila de Píldoras Ergonómicas para Mostrador -->
-        <div class="pos-filters-container">
-            <!-- Fila 1: Marcas Populares -->
-            <div class="filters-pills-row brand-row">
-                <span class="pills-row-title">MARCA:</span>
-                <div class="pills-scroll">
-                    @for (marca of filtrosMarca; track marca.label) {
-                    <button type="button" class="pos-pill-btn brand-pill notranslate" translate="no"
-                        [class.active]="filtroMarca() === marca.valor"
-                        (click)="seleccionarFiltroMarca(marca.valor)">
-                        {{ marca.label }}
-                    </button>
-                    }
-                </div>
-            </div>
-
-            <!-- Fila 2: Tipos de Autoparte -->
-            <div class="filters-pills-row">
-                <span class="pills-row-title">TIPO:</span>
-                <div class="pills-scroll">
-                    @for (tipo of filtrosTipo; track tipo.label) {
-                    <button type="button" class="pos-pill-btn notranslate" translate="no"
-                        [class.active]="filtroTipo() === tipo.valor"
-                        (click)="seleccionarFiltroTipo(tipo.valor)">
-                        {{ tipo.label }}
-                    </button>
-                    }
-                </div>
-            </div>
         </div>
     </div>
+
+    <!-- Filtros Unificados de Origen, Marca y Tipo (compartidos con /inventario) -->
+    <app-catalogo-filtros
+        [origenSeleccionado]="filtroOrigen()"
+        [marcaSeleccionada]="filtroMarca()"
+        [tipoSeleccionado]="filtroTipo()"
+        (origenChange)="seleccionarFiltroOrigen($event)"
+        (marcaChange)="seleccionarFiltroMarca($event)"
+        (tipoChange)="seleccionarFiltroTipo($event)"
+        (limpiar)="limpiarFiltros()" />
 
     @if (isBuscando()) {
     <mat-progress-bar mode="indeterminate" class="loading-bar"></mat-progress-bar>
@@ -78,12 +75,14 @@
 
     <!-- Catálogo de Productos: Vista Cuadrícula -->
     @if (modoVista() === 'grid') {
-    <div class="products-grid">
-        @for (prod of productosDisponibles(); track prod.codigo) {
+    <div class="products-grid" #gridContainer>
+        @for (prod of productosDisponibles(); track prod.id || prod.codigo) {
         <div class="product-pos-card"
-            [class.in-cart-card]="obtenerCantidadEnCarrito(prod) > 0"
-            [class.disabled-card]="prod.stockDisponibleVisual <= 0"
-            [matTooltip]="prod.nombre + ' (' + prod.codigo + ')'" matTooltipPosition="above"
+            [class.in-cart-card]="prod.cantidadEnTicket > 0 && prod.stockDisponibleVisual > 0"
+            [class.in-cart-max-card]="prod.stockActual > 0 && prod.stockDisponibleVisual <= 0"
+            [class.disabled-card]="prod.stockActual <= 0"
+            [matTooltip]="prod.stockActual > 0 && prod.stockDisponibleVisual <= 0 ? 'Todas las existencias ya están en el ticket' : (prod.nombre + ' (' + prod.codigo + ')')"
+            matTooltipPosition="above"
             (click)="agregarAlCarrito(prod)">
 
             <!-- 1. Cabecera de la Tarjeta: Código, Badge LH/RH y Stock -->
@@ -98,14 +97,14 @@
                 }
 
                 <!-- Stock Disponible o Balance Dinámico en Ticket -->
-                @if (obtenerCantidadEnCarrito(prod); as cantEnCarrito) {
+                @if (prod.cantidadEnTicket > 0) {
                 @if (prod.stockDisponibleVisual > 0) {
                 <span class="badge-stock-balance notranslate" translate="no">
-                    <b>{{ cantEnCarrito }}</b> en ticket &bull; <b>{{ prod.stockDisponibleVisual }}</b> disp.
+                    En ticket (<b>{{ prod.cantidadEnTicket }}/{{ prod.stockActual }}</b>) &bull; <b>{{ prod.stockDisponibleVisual }}</b> disp.
                 </span>
                 } @else {
                 <span class="badge-stock-agotado notranslate" translate="no">
-                    <b>{{ cantEnCarrito }}</b> en ticket &bull; Agotado
+                    En ticket (<b>{{ prod.cantidadEnTicket }}/{{ prod.stockActual }}</b>)
                 </span>
                 }
                 } @else {
@@ -123,6 +122,11 @@
                 </h3>
 
                 <div class="card-meta">
+                    <span class="badge-tag origin-badge notranslate" translate="no"
+                        [class.origin-own]="esOrigenPropio(prod.origen)"
+                        [class.origin-ally]="!esOrigenPropio(prod.origen)">
+                        {{ obtenerEtiquetaOrigen(prod.origen) }}
+                    </span>
                     @if (prod.marcaRepuesto) {
                     <span class="badge-tag notranslate" translate="no">{{ prod.marcaRepuesto }}</span>
                     }
@@ -142,12 +146,22 @@
                     $0 <small>(Por cotizar)</small>
                 </span>
                 }
-                <button mat-icon-button class="btn-add"
-                    [disabled]="prod.stockDisponibleVisual <= 0"
+                @if (prod.stockActual > 0 && prod.stockDisponibleVisual <= 0) {
+                <span class="btn-tooltip-host" matTooltip="Todas las existencias ya están en el ticket"
+                    matTooltipPosition="above" (click)="$event.stopPropagation()">
+                    <button mat-icon-button type="button" class="btn-add btn-add-completed" [disabled]="true"
+                        aria-label="Todas las existencias ya están en el ticket">
+                        <mat-icon>check</mat-icon>
+                    </button>
+                </span>
+                } @else {
+                <button mat-icon-button type="button" class="btn-add"
+                    [disabled]="prod.stockActual <= 0"
                     (click)="$event.stopPropagation(); agregarAlCarrito(prod)"
                     aria-label="Agregar al carrito" matTooltip="Agregar al ticket">
                     <mat-icon>add_shopping_cart</mat-icon>
                 </button>
+                }
             </div>
         </div>
         } @empty {
@@ -158,14 +172,20 @@
         </div>
         }
     </div>
+    <app-scroll-top-button
+        [targetContainer]="gridContainer"
+        [elevarEnMovil]="true"
+        [ancladoAlContenedorDesktop]="true" />
     } @else {
     <!-- Vista Lista Detallada de Mostrador -->
-    <div class="products-list">
-        @for (prod of productosDisponibles(); track prod.codigo) {
+    <div class="products-list" #listContainer>
+        @for (prod of productosDisponibles(); track prod.id || prod.codigo) {
         <div class="product-pos-row"
-            [class.in-cart-row]="obtenerCantidadEnCarrito(prod) > 0"
-            [class.disabled-row]="prod.stockDisponibleVisual <= 0"
-            [matTooltip]="prod.nombre" matTooltipPosition="above"
+            [class.in-cart-row]="prod.cantidadEnTicket > 0 && prod.stockDisponibleVisual > 0"
+            [class.in-cart-max-row]="prod.stockActual > 0 && prod.stockDisponibleVisual <= 0"
+            [class.disabled-row]="prod.stockActual <= 0"
+            [matTooltip]="prod.stockActual > 0 && prod.stockDisponibleVisual <= 0 ? 'Todas las existencias ya están en el ticket' : prod.nombre"
+            matTooltipPosition="above"
             (click)="agregarAlCarrito(prod)">
 
             <!-- Código y Lado LH / RH -->
@@ -182,6 +202,11 @@
             <div class="row-col-details">
                 <h3 class="row-prod-title notranslate" translate="no" [matTooltip]="prod.nombre">{{ prod.nombre }}</h3>
                 <div class="row-meta">
+                    <span class="badge-tag origin-badge notranslate" translate="no"
+                        [class.origin-own]="esOrigenPropio(prod.origen)"
+                        [class.origin-ally]="!esOrigenPropio(prod.origen)">
+                        {{ obtenerEtiquetaOrigen(prod.origen) }}
+                    </span>
                     @if (prod.marcaRepuesto) {
                     <span class="badge-tag notranslate" translate="no">{{ prod.marcaRepuesto }}</span>
                     }
@@ -194,14 +219,14 @@
 
             <!-- Existencias con Balance Dinámico -->
             <div class="row-col-stock">
-                @if (obtenerCantidadEnCarrito(prod); as cantEnCarrito) {
+                @if (prod.cantidadEnTicket > 0) {
                 @if (prod.stockDisponibleVisual > 0) {
                 <span class="badge-stock-balance notranslate" translate="no">
-                    <b>{{ cantEnCarrito }}</b> en ticket &bull; <b>{{ prod.stockDisponibleVisual }}</b> disp.
+                    En ticket (<b>{{ prod.cantidadEnTicket }}/{{ prod.stockActual }}</b>) &bull; <b>{{ prod.stockDisponibleVisual }}</b> disp.
                 </span>
                 } @else {
                 <span class="badge-stock-agotado notranslate" translate="no">
-                    <b>{{ cantEnCarrito }}</b> en ticket &bull; Agotado
+                    En ticket (<b>{{ prod.cantidadEnTicket }}/{{ prod.stockActual }}</b>)
                 </span>
                 }
                 } @else {
@@ -223,12 +248,23 @@
 
             <!-- Acción Rápida -->
             <div class="row-col-action">
-                <button mat-flat-button class="btn-add-row"
-                    [disabled]="prod.stockDisponibleVisual <= 0"
+                @if (prod.stockActual > 0 && prod.stockDisponibleVisual <= 0) {
+                <span class="btn-tooltip-host" matTooltip="Todas las existencias ya están en el ticket"
+                    matTooltipPosition="above" (click)="$event.stopPropagation()">
+                    <button mat-flat-button type="button" class="btn-add-row btn-row-completed" [disabled]="true"
+                        aria-label="Todas las existencias ya están en el ticket">
+                        <mat-icon>check</mat-icon>
+                        <span>En ticket</span>
+                    </button>
+                </span>
+                } @else {
+                <button mat-flat-button type="button" class="btn-add-row"
+                    [disabled]="prod.stockActual <= 0"
                     (click)="$event.stopPropagation(); agregarAlCarrito(prod)">
                     <mat-icon>add_shopping_cart</mat-icon>
                     <span>Agregar</span>
                 </button>
+                }
             </div>
         </div>
         } @empty {
@@ -239,5 +275,9 @@
         </div>
         }
     </div>
+    <app-scroll-top-button
+        [targetContainer]="listContainer"
+        [elevarEnMovil]="true"
+        [ancladoAlContenedorDesktop]="true" />
     }
 </div>

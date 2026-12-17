@@ -61,7 +61,11 @@ export class ClienteMockService extends ClienteService {
     request: CreateClienteRequest,
   ): Observable<Cliente> {
     const nuevo: Cliente = {
-      id: Math.max(...this.clientesEnMemoria.map((c) => c.id), 0) + 1,
+      id:
+        Math.max(
+          ...this.clientesEnMemoria.map((c: Cliente) => Number(c.id) || 0),
+          0,
+        ) + 1,
       documento: request.documento.trim(),
       nombre: request.nombre.trim(),
       telefono: request.telefono?.trim(),

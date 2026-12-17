@@ -75,6 +75,10 @@ Este documento reúne los casos de prueba estructurados para certificar el siste
    - Resultado esperado: `0 creados, 0 actualizados, todos en sinCambios`.
 3. **Coexistencia Multiorigen (Eurocar):**
    - Seleccionar plantilla Eurocar y subir lote de aliado. Comprobar que se registre bajo origen `ALIADO_EUROCAR` sin colisionar con los códigos de Macrolatas.
+4. **Carga Masiva de Alto Volumen (`ACT 04 OCT.xlsx` — 51,308 filas con `NpgsqlBinaryImporter`):**
+   - Subir `ACT 04 OCT.xlsx` en `/inventario/importar` y confirmar que el parser procese exclusivamente las hojas `NUEVO` (condición `Nuevo`) y `SEG` (condición `Original de Segunda`), ignorando por completo la hoja `wo_cadenaCN`.
+   - Verificar que el lote completo (~51,308 registros) se persista mediante `COPY` binario nativo en **menos de 10 segundos** (`< 10s`).
+   - Validar en base de datos y en la tabla de inventario que los productos con precios `> 0` en el Excel o ya existentes en BD mantengan sus precios intactos (sin sobrescritura con `$0`).
 
 ---
 
@@ -139,8 +143,14 @@ Este documento reúne los casos de prueba estructurados para certificar el siste
 
 - **Objetivo:** Trazabilidad de ingresos y alertas de reabastecimiento con persistencia real en backend.
 
-1. **Tarjetas KPI:** Comprobar actualización inmediata de ingresos diarios y transacciones cerradas tras emitir ventas.
-2. **Semáforo de Existencias y Persistencia de `StockMinimo`:** Editar un repuesto cambiando su `Stock Mínimo` y `Categoría`; verificar mediante `PUT /api/Productos/{id}` su almacenamiento en PostgreSQL y confirmar que los repuestos con `stockActual <= stockMinimo` desplieguen la alerta visual roja en la tabla de inventario.
+1. **Tarjetas KPI y Endpoint Real (`GET /api/Reportes/dashboard`):**
+   - Comprobar en `/reportes` el consumo del endpoint real y la renderización de los **4 KPIs** (ingresos del día, transacciones cerradas, ticket promedio y `margenEstimadoHoy`).
+   - Validar que `margenEstimadoHoy` refleje el cálculo real basado en costos registrados (o su estado correspondiente cuando existan ítems sin costo parametrizado).
+2. **Top 5 Repuestos y Distribución por Medio de Pago:**
+   - Verificar la tabla/lista de **Top 5** repuestos más vendidos y el desglose de **distribución por medio de pago** (Efectivo, Transferencia, Tarjeta, etc.) coincidiendo con las ventas emitidas en POS.
+3. **Botón "Actualizar Datos":**
+   - Emitir una nueva venta en `/pos`, regresar a `/reportes` y pulsar el botón **"Actualizar Datos"**; confirmar que los 4 KPIs, Top 5 y medios de pago se refrescan sin recargar la página.
+4. **Semáforo de Existencias y Persistencia de `StockMinimo`:** Editar un repuesto cambiando su `Stock Mínimo` y `Categoría`; verificar mediante `PUT /api/Productos/{id}` su almacenamiento en PostgreSQL y confirmar que los repuestos con `stockActual <= stockMinimo` desplieguen la alerta visual roja en la tabla de inventario.
 
 ---
 
@@ -159,3 +169,5 @@ Este documento reúne los casos de prueba estructurados para certificar el siste
    - **Resultado esperado:** Petición `POST /api/Auth/registro` con `{ nombreCompleto, email, password, rol: 1 | 2 }`, despliegue de notificación Toast de confirmación y cierre automático del modal.
 4. **Verificación de Inicio de Sesión:**
    - Cerrar sesión e ingresar con el nuevo usuario Vendedor creado, confirmando acceso exclusivo a `/pos` y ocultamiento de `/inventario` y `/reportes`.
+5. **Separación Visual en Menú de Perfil (`.menu-user-header`):**
+   - Abrir el menú desplegable de perfil en la barra superior y verificar que el **nombre completo** y el **correo electrónico** se muestren en líneas/elementos visuales separados y bien alineados, sin superposición ni truncamiento en `.menu-user-header`.

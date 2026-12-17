@@ -1,13 +1,51 @@
-<div class="pos-layout" [class.ticket-collapsed]="!ticketVisible()">
-    <!-- Panel Izquierdo: Catálogo de Repuestos y Filtros Ergonómicos -->
+<div class="pos-layout"
+    [class.compact-layout]="isCompactViewport()"
+    [class.ticket-collapsed]="!isCompactViewport() && !ticketDesktopVisible()">
+
+    <!-- Panel Principal: Catálogo de Repuestos y Filtros Unificados -->
     <app-pos-catalog
         class="pos-catalog-section"
-        [ticketVisible]="ticketVisible()"
+        [ticketVisible]="ticketDesktopVisible()"
+        [mostrarToggleTicket]="!isCompactViewport()"
         [cantidadEnTicket]="cantidadItemsTicket()"
-        (toggleTicket)="alternarTicket()" />
+        (toggleTicket)="alternarTicketDesktop()" />
 
-    <!-- Panel Derecho: Ticket de Venta, Cliente y Cobro (Colapsable en laptops) -->
-    @if (ticketVisible()) {
-    <app-pos-ticket class="pos-ticket-panel" (ventaExitosa)="onVentaRegistrada()" />
+    <!-- Escritorio (>= 1024px): Panel Lateral Derecho del Ticket -->
+    @if (!isCompactViewport() && ticketDesktopVisible()) {
+    <app-pos-ticket
+        class="pos-ticket-desktop-host"
+        [modoOverlay]="false"
+        (ventaExitosa)="onVentaRegistrada()" />
+    }
+
+    <!-- Móvil / Tablet (< 1024px): Barra Flotante Fija Inferior para Abrir el Ticket -->
+    @if (isCompactViewport() && !ticketMobileOpen()) {
+    <div class="floating-ticket-bar-wrapper">
+        <button type="button" class="floating-ticket-bar"
+            [class.has-items]="cantidadItemsTicket() > 0"
+            (click)="abrirTicketMovil()"
+            aria-label="Abrir ticket de venta">
+            <span class="floating-bar-left">
+                <mat-icon>shopping_cart</mat-icon>
+                <span class="floating-bar-label">Ver Ticket</span>
+                <span class="floating-bar-sep">&middot;</span>
+                <span class="floating-bar-qty">{{ cantidadItemsTicket() }} u.</span>
+            </span>
+            <span class="floating-bar-total">
+                {{ subtotalTicket() | currency:'COP':'symbol-narrow':'1.0-0' }}
+            </span>
+        </button>
+    </div>
+    }
+
+    <!-- Móvil / Tablet (< 1024px): Overlay / Drawer a Pantalla Completa del Ticket -->
+    @if (isCompactViewport() && ticketMobileOpen()) {
+    <div class="ticket-mobile-overlay" role="dialog" aria-modal="true" aria-label="Ticket de Venta">
+        <app-pos-ticket
+            class="pos-ticket-overlay-host"
+            [modoOverlay]="true"
+            (cerrarTicket)="cerrarTicketMovil()"
+            (ventaExitosa)="onVentaRegistrada()" />
+    </div>
     }
 </div>

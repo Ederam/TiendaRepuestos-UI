@@ -1,11 +1,15 @@
-<div class="pos-ticket-panel">
+<div class="pos-ticket-panel" [class.overlay-mode]="modoOverlay()">
     <header class="ticket-header">
         <mat-icon class="ticket-icon">receipt_long</mat-icon>
         <h2 class="ticket-title">Ticket de Venta</h2>
-        <button type="button" mat-icon-button (click)="irAlHistorial()" matTooltip="Consultar Historial de Ventas"
-            aria-label="Consultar Historial de Ventas" class="btn-historial-nav">
-            <mat-icon>history</mat-icon>
-        </button>
+        @if (modoOverlay()) {
+        <div class="ticket-header-actions">
+            <button type="button" class="btn-close-overlay" (click)="cerrarTicket.emit()">
+                <mat-icon>close</mat-icon>
+                <span>Cerrar / Seguir agregando</span>
+            </button>
+        </div>
+        }
     </header>
 
     <!-- Lista de Artículos en el Carrito con Validación de Precio y Margen Comercial -->

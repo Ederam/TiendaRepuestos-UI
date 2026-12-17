@@ -38,10 +38,12 @@ import {
 } from '../../../core/models/producto.models';
 import { ProductoDialogComponent } from '../producto-dialog/producto-dialog.component';
 import {
-  FILTROS_TIPO_REPUESTO,
-  FILTROS_MARCA_VEHICULO,
-  FiltroRapidoOpcion,
+  FiltroOrigenValor,
+  esOrigenPropio,
+  obtenerEtiquetaOrigen,
 } from '@core/constants/categorias.constants';
+import { CatalogoFiltrosComponent } from '../../../shared/components/catalogo-filtros/catalogo-filtros.component';
+import { ScrollTopButtonComponent } from '../../../shared/components/scroll-top-button/scroll-top-button.component';
 
 @Component({
   selector: 'app-inventario-list',
@@ -60,6 +62,8 @@ import {
     MatTooltipModule,
     MatDialogModule,
     RouterLink,
+    CatalogoFiltrosComponent,
+    ScrollTopButtonComponent,
   ],
   templateUrl: './inventario-list.component.html',
   styleUrl: './inventario-list.component.scss',
@@ -79,11 +83,9 @@ export class InventarioListComponent implements OnInit {
     'acciones',
   ];
 
-  /** Colección inmutable de píldoras por Tipo de Repuesto */
-  readonly filtrosTipo: readonly FiltroRapidoOpcion[] = FILTROS_TIPO_REPUESTO;
-
-  /** Colección inmutable de píldoras por Marca de Vehículo */
-  readonly filtrosMarca: readonly FiltroRapidoOpcion[] = FILTROS_MARCA_VEHICULO;
+  /** Helpers compartidos para identificación visual del origen */
+  readonly esOrigenPropio = esOrigenPropio;
+  readonly obtenerEtiquetaOrigen = obtenerEtiquetaOrigen;
 
   readonly productos: WritableSignal<Producto[]> = signal<Producto[]>([]);
   readonly totalItems: WritableSignal<number> = signal<number>(0);
@@ -92,6 +94,8 @@ export class InventarioListComponent implements OnInit {
   readonly isLoading: WritableSignal<boolean> = signal<boolean>(false);
 
   /** Filtros seleccionados actualmente */
+  readonly filtroOrigenSeleccionado: WritableSignal<FiltroOrigenValor> =
+    signal<FiltroOrigenValor>('');
   readonly filtroTipoSeleccionado: WritableSignal<string> = signal<string>('');
   readonly filtroMarcaSeleccionada: WritableSignal<string> = signal<string>('');
 
@@ -111,6 +115,15 @@ export class InventarioListComponent implements OnInit {
         this.pageIndex.set(0);
         this.cargarProductos();
       });
+  }
+
+  /**
+   * Cambia el filtro rápido de Origen de Inventario (Todos | MACROLATAS | EUROCAR)
+   */
+  seleccionarFiltroOrigen(valor: FiltroOrigenValor): void {
+    this.filtroOrigenSeleccionado.set(valor);
+    this.pageIndex.set(0);
+    this.cargarProductos();
   }
 
   /**
@@ -164,12 +177,22 @@ export class InventarioListComponent implements OnInit {
       .getProductosPaginado({
         busqueda: criterioFinal,
         soloActivos: true,
+        origen: this.filtroOrigenSeleccionado() || undefined,
         pageNumber: this.pageIndex() + 1,
         pageSize: this.pageSize(),
       })
       .subscribe({
         next: (response) => {
-          this.productos.set(response.items);
+          const ordenados: Producto[] = [...response.items].sort(
+            (a: Producto, b: Producto) => {
+              const aPropio: boolean = esOrigenPropio(a.origen);
+              const bPropio: boolean = esOrigenPropio(b.origen);
+              if (aPropio && !bPropio) return -1;
+              if (!aPropio && bPropio) return 1;
+              return 0;
+            },
+          );
+          this.productos.set(ordenados);
           this.totalItems.set(response.totalCount);
           this.isLoading.set(false);
         },
@@ -191,6 +214,7 @@ export class InventarioListComponent implements OnInit {
 
   limpiarFiltro(): void {
     this.searchControl.setValue('');
+    this.filtroOrigenSeleccionado.set('');
     this.filtroTipoSeleccionado.set('');
     this.filtroMarcaSeleccionada.set('');
     this.pageIndex.set(0);

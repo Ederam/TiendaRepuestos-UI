@@ -10,6 +10,8 @@ import {
   inject,
   signal,
   computed,
+  input,
+  output,
   Output,
   EventEmitter,
 } from '@angular/core';
@@ -21,7 +23,6 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
 
 // Angular Material
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -46,7 +47,11 @@ import {
   DetalleVentaItem,
   VentaResponse,
 } from '@core/models/venta.models';
-import { LISTA_METODOS_PAGO } from '@core/constants/pagos.constants';
+import {
+  LISTA_METODOS_PAGO,
+  METODOS_PAGO,
+  formatearMetodoPago,
+} from '@core/constants/pagos.constants';
 import { TicketDialogComponent } from '../../ticket-dialog/ticket-dialog.component';
 import { ClienteDialogComponent } from '../../cliente-dialog/cliente-dialog.component';
 import { obtenerPosicionLado } from '@core/utils/sku-generator.util';
@@ -77,7 +82,6 @@ export const CONSUMIDOR_FINAL_NOM = 'CLIENTE MOSTRADOR';
   styleUrl: './pos-ticket.component.scss',
 })
 export class PosTicketComponent implements OnInit {
-  private readonly router = inject(Router);
   private readonly ventaService = inject(VentaService);
   private readonly clienteService = inject(ClienteService);
   private readonly authService = inject(AuthService);
@@ -86,6 +90,12 @@ export class PosTicketComponent implements OnInit {
   readonly cartService = inject(PosCartService);
 
   @Output() ventaExitosa = new EventEmitter<VentaResponse>();
+
+  /** Indica si el ticket se presenta como overlay a pantalla completa en móvil/tablet */
+  readonly modoOverlay = input<boolean>(false);
+
+  /** Evento emitido al pulsar "Cerrar / Seguir agregando" en modo overlay móvil */
+  readonly cerrarTicket = output<void>();
 
   readonly metodosPago = LISTA_METODOS_PAGO;
   readonly obtenerPosicionLado = obtenerPosicionLado;
@@ -100,7 +110,7 @@ export class PosTicketComponent implements OnInit {
   // Señales sincronizadas del cliente y pago
   readonly clienteDocSignal = signal<string>(CONSUMIDOR_FINAL_DOC);
   readonly clienteNomSignal = signal<string>(CONSUMIDOR_FINAL_NOM);
-  readonly metodoPagoSignal = signal<number>(1);
+  readonly metodoPagoSignal = signal<number>(METODOS_PAGO.EFECTIVO.id);
 
   // Formulario reactivo
   readonly ventaForm = new FormGroup({
@@ -110,7 +120,7 @@ export class PosTicketComponent implements OnInit {
     clienteNombre: new FormControl<string>(CONSUMIDOR_FINAL_NOM, {
       nonNullable: true,
     }),
-    metodoPago: new FormControl<number>(1, {
+    metodoPago: new FormControl<number>(METODOS_PAGO.EFECTIVO.id, {
       nonNullable: true,
       validators: [Validators.required],
     }),
@@ -171,7 +181,7 @@ export class PosTicketComponent implements OnInit {
     });
 
     this.ventaForm.get('metodoPago')?.valueChanges.subscribe((v) => {
-      this.metodoPagoSignal.set(Number(v) || 1);
+      this.metodoPagoSignal.set(Number(v) || METODOS_PAGO.EFECTIVO.id);
     });
   }
 
@@ -189,7 +199,7 @@ export class PosTicketComponent implements OnInit {
     this.actualizarPrecioUnitario(codigo, precioNumerico);
   }
 
-  actualizarPrecioUnitario(codigo: string, valorInput: any): void {
+  actualizarPrecioUnitario(codigo: string, valorInput: unknown): void {
     // Sanitizar a valor numérico puro eliminando ceros a la izquierda
     let precioLimpio = 0;
     if (typeof valorInput === 'string') {
@@ -218,10 +228,6 @@ export class PosTicketComponent implements OnInit {
 
   eliminarDelCarrito(codigo: string): void {
     this.cartService.eliminarItem(codigo);
-  }
-
-  irAlHistorial(): void {
-    this.router.navigate(['/pos/historial']);
   }
 
   onToggleFacturaElectronica(requiere: boolean): void {
@@ -303,15 +309,24 @@ export class PosTicketComponent implements OnInit {
   }
 
   abrirModalNuevoCliente(): void {
-    const docActual = this.clienteDocSignal();
-    const nomActual = this.clienteNomSignal();
+    const terminoActual: string = this.clienteDocSignal().trim();
+    const nomActual: string = this.clienteNomSignal().trim();
+    const terminoValido: string =
+      terminoActual === CONSUMIDOR_FINAL_DOC ? '' : terminoActual;
+    const nombreFormulario: string =
+      nomActual === CONSUMIDOR_FINAL_NOM ? '' : nomActual;
+
+    // Si el operador buscó por nombre (texto con letras y sin dígitos), prellenar Nombre y dejar NIT/Cédula listo para digitar
+    const pareceDocumento: boolean =
+      terminoValido.length > 0 && /\d/.test(terminoValido);
 
     const dialogRef = this.dialog.open(ClienteDialogComponent, {
-      width: '520px',
+      width: '560px',
       maxWidth: '95vw',
       data: {
-        documentoInicial: docActual === CONSUMIDOR_FINAL_DOC ? '' : docActual,
-        nombreInicial: nomActual === CONSUMIDOR_FINAL_NOM ? '' : nomActual,
+        documentoInicial: pareceDocumento ? terminoValido : '',
+        nombreInicial:
+          nombreFormulario || (!pareceDocumento ? terminoValido : ''),
       },
     });
 
@@ -378,12 +393,7 @@ export class PosTicketComponent implements OnInit {
             clienteNombre: nombreFinal,
             clienteDocumento: documentoFinal,
             vendedorNombre: nombreVendedor,
-            metodoPago:
-              metodoPagoFinal === 1
-                ? 'Efectivo'
-                : metodoPagoFinal === 2
-                  ? 'Transferencia'
-                  : 'Tarjeta',
+            metodoPago: formatearMetodoPago(res.metodoPago || metodoPagoFinal),
           },
         });
 

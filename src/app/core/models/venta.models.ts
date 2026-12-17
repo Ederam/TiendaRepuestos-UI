@@ -21,7 +21,7 @@ export interface DetalleVentaItem {
  * Estructura del cuerpo (Payload) enviada al endpoint POST /api/Ventas.
  */
 export interface CreateVentaRequest {
-  /** Modalidad de pago: 1 = Efectivo, 2 = Transferencia, 3 = Tarjeta */
+  /** Modalidad de pago (enum backend MetodoPago): 1 = Efectivo, 2 = TarjetaDebito, 3 = TarjetaCredito, 4 = Transferencia */
   metodoPago: number;
   /** Identificador único del cliente registrado (opcional) */
   clienteId?: string | null;

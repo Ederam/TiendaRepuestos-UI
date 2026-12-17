@@ -12,6 +12,20 @@
         </button>
     </header>
 
+    @if (isLoading()) {
+    <mat-progress-bar mode="indeterminate" class="loading-bar"></mat-progress-bar>
+    }
+
+    @if (errorMensaje(); as errorMsg) {
+    <div class="error-banner" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span class="error-text">{{ errorMsg }}</span>
+        <button mat-stroked-button type="button" (click)="cargarMetricas()" [disabled]="isLoading()" class="btn-retry">
+            Reintentar
+        </button>
+    </div>
+    }
+
     <!-- Tarjetas KPI -->
     @if (datos(); as info) {
     <section class="kpis-grid">
@@ -23,7 +37,7 @@
             <div class="kpi-info">
                 <span class="label">Ingresos de Hoy</span>
                 <span class="value">{{ info.ingresosHoy | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
-                <span class="hint">{{ info.transaccionesHoy }} ventas registradas</span>
+                <span class="hint">{{ info.transaccionesHoy | number:'1.0-0' }} {{ info.transaccionesHoy === 1 ? 'venta registrada' : 'ventas registradas' }}</span>
             </div>
         </div>
 
@@ -34,7 +48,7 @@
             </div>
             <div class="kpi-info">
                 <span class="label">Transacciones Hoy</span>
-                <span class="value">{{ info.transaccionesHoy }}</span>
+                <span class="value">{{ info.transaccionesHoy | number:'1.0-0' }}</span>
                 <span class="hint">Tickets emitidos en mostrador</span>
             </div>
         </div>
@@ -46,7 +60,7 @@
             </div>
             <div class="kpi-info">
                 <span class="label">Repuestos Bajo Mínimo</span>
-                <span class="value text-danger">{{ info.repuestosBajoStock }}</span>
+                <span class="value text-danger">{{ info.repuestosBajoStock | number:'1.0-0' }}</span>
                 <span class="hint text-danger">Requieren pedido a proveedor</span>
             </div>
         </div>
@@ -58,7 +72,7 @@
             </div>
             <div class="kpi-info">
                 <span class="label">Catálogo Activo</span>
-                <span class="value">{{ info.totalRepuestosActivos }}</span>
+                <span class="value">{{ info.totalRepuestosActivos | number:'1.0-0' }}</span>
                 <span class="hint">Referencias disponibles</span>
             </div>
         </div>
@@ -85,14 +99,20 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @for (item of info.topRepuestos; track item.codigo) {
+                        @for (item of info.topRepuestos; track item.productoId || item.codigo || $index) {
                         <tr>
-                            <td><span class="code-badge">{{ item.codigo }}</span></td>
-                            <td><strong class="item-name">{{ item.nombre }}</strong></td>
-                            <td><span class="text-muted">{{ item.linea }}</span></td>
-                            <td class="text-center"><span class="qty-badge">{{ item.cantidadVendida }}</span></td>
-                            <td class="text-right"><strong>{{ item.totalGenerado |
+                            <td class="col-codigo"><span class="code-badge notranslate" translate="no">{{ item.codigo }}</span></td>
+                            <td class="col-nombre"><strong class="item-name notranslate" translate="no">{{ item.nombre }}</strong></td>
+                            <td class="col-linea"><span class="text-muted">{{ item.linea }}</span></td>
+                            <td class="text-center"><span class="qty-badge">{{ item.cantidadVendida | number:'1.0-0' }}</span></td>
+                            <td class="text-right col-total"><strong>{{ item.totalGenerado |
                                     currency:'COP':'symbol-narrow':'1.0-0' }}</strong></td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                Aún no se registran ventas de repuestos.
+                            </td>
                         </tr>
                         }
                     </tbody>
@@ -111,15 +131,20 @@
                 @for (metodo of info.ventasPorMetodo; track metodo.metodo) {
                 <div class="stat-item">
                     <div class="stat-header">
-                        <span>{{ metodo.metodo }}</span>
-                        <strong>{{ metodo.total | currency:'COP':'symbol-narrow':'1.0-0' }} ({{ metodo.porcentaje
-                            }}%)</strong>
+                        <span class="metodo-label">{{ metodo.metodo | metodoPagoLabel }}</span>
+                        <strong class="metodo-monto">{{ metodo.total | currency:'COP':'symbol-narrow':'1.0-0' }} ({{
+                            metodo.porcentaje | number:'1.0-2' }}%)</strong>
                     </div>
                     <div class="progress-bar-custom">
-                        <div class="fill" [ngClass]="metodo.metodo.toLowerCase()" [style.width.%]="metodo.porcentaje">
+                        <div class="fill" [ngClass]="obtenerClaseMetodoPago(metodo.metodo)"
+                            [style.width.%]="metodo.porcentaje">
                         </div>
                     </div>
-                    <small class="text-muted">{{ metodo.transacciones }} transacciones</small>
+                    <small class="text-muted">{{ metodo.transacciones | number:'1.0-0' }} {{ metodo.transacciones === 1 ? 'transacción' : 'transacciones' }}</small>
+                </div>
+                } @empty {
+                <div class="empty-state">
+                    No hay transacciones registradas por medio de pago.
                 </div>
                 }
             </div>

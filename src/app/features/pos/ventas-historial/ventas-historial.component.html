@@ -64,15 +64,15 @@
     <mat-progress-bar mode="indeterminate" class="loading-bar"></mat-progress-bar>
     }
 
-    <!-- Grilla de Comprobantes Emitidos -->
+    <!-- Grilla de Comprobantes Emitidos (Tabla en >= 768px + Tarjetas sin scroll horizontal en < 768px) -->
     <mat-card class="table-card">
-        <div class="table-responsive">
+        <div class="table-responsive desktop-ventas-table">
             <table mat-table [dataSource]="ventasFiltradas()" class="dark-table">
                 <!-- Columna: Consecutivo -->
                 <ng-container matColumnDef="numeroComprobante">
-                    <th mat-header-cell *matHeaderCellDef>Comprobante</th>
-                    <td mat-cell *matCellDef="let v">
-                        <span class="consecutivo-chip">#{{ v.numeroComprobante || v.id }}</span>
+                    <th mat-header-cell *matHeaderCellDef class="col-consecutivo">Comprobante</th>
+                    <td mat-cell *matCellDef="let v" class="col-consecutivo">
+                        <span class="consecutivo-chip notranslate" translate="no">#{{ v.numeroComprobante || v.id }}</span>
                     </td>
                 </ng-container>
 
@@ -110,8 +110,9 @@
                 <ng-container matColumnDef="metodoPago">
                     <th mat-header-cell *matHeaderCellDef>Forma Pago</th>
                     <td mat-cell *matCellDef="let v">
-                        <span class="metodo-badge" [ngClass]="v.metodoPago?.toLowerCase()">
-                            {{ v.metodoPago }}
+                        <span class="metodo-badge" [ngClass]="obtenerClaseMetodoPago(v.metodoPago)"
+                            [matTooltip]="v.metodoPago | metodoPagoLabel">
+                            {{ v.metodoPago | metodoPagoLabel }}
                         </span>
                     </td>
                 </ng-container>
@@ -145,6 +146,57 @@
                     </td>
                 </tr>
             </table>
+        </div>
+
+        <!-- Vista Móvil (< 768px): Tarjetas Compactas de Comprobantes sin Scroll Horizontal -->
+        <div class="mobile-ventas-cards">
+            @for (v of ventasFiltradas(); track v.id || v.numeroComprobante) {
+            <div class="venta-mobile-card">
+                <!-- Cabecera: Consecutivo + Fecha/Hora -->
+                <div class="venta-card-header">
+                    <span class="consecutivo-chip notranslate" translate="no">#{{ v.numeroComprobante || v.id }}</span>
+                    <span class="fecha-text">{{ v.fechaVenta | date:'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+
+                <!-- Cuerpo: Cliente, Vendedor y Forma de Pago -->
+                <div class="venta-card-body">
+                    <div class="cliente-cell">
+                        <span class="cli-nombre">{{ v.clienteNombre || 'Consumidor Final' }}</span>
+                        <small class="cli-doc">NIT/CC: {{ v.clienteDocumento || '111111111111' }}</small>
+                    </div>
+
+                    <div class="venta-card-meta">
+                        <span class="vendedor-chip notranslate" translate="no">
+                            <mat-icon class="vendedor-icon">person</mat-icon>
+                            <span>{{ v.nombreVendedor || 'Mostrador' }}</span>
+                        </span>
+
+                        <span class="metodo-badge" [ngClass]="obtenerClaseMetodoPago(v.metodoPago)"
+                            [matTooltip]="v.metodoPago | metodoPagoLabel">
+                            {{ v.metodoPago | metodoPagoLabel }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Pie: Total en verde + Botón Reimprimir a un toque -->
+                <div class="venta-card-footer">
+                    <div class="total-group">
+                        <span class="total-label">Total</span>
+                        <strong class="total-text">{{ v.total | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+                    </div>
+
+                    <button type="button" class="btn-reimprimir-mobile" (click)="reimprimir(v)"
+                        aria-label="Reimprimir comprobante térmico">
+                        <mat-icon>print</mat-icon>
+                        <span>Reimprimir</span>
+                    </button>
+                </div>
+            </div>
+            } @empty {
+            <div class="mobile-ventas-empty">
+                No se encontraron comprobantes con el criterio especificado.
+            </div>
+            }
         </div>
     </mat-card>
 </div>

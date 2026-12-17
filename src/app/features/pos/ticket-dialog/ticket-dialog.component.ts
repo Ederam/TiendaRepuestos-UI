@@ -18,6 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 // Models & Services
 import { VentaResponse } from '../../../core/models/venta.models';
 import { CarritoItem } from '../services/pos-cart.service';
+import { MetodoPagoLabelPipe } from '../../../core/pipes/metodo-pago-label.pipe';
 
 /**
  * Estructura de parámetros inyectados en la apertura del modal térmico.
@@ -34,7 +35,13 @@ export interface TicketDialogData {
 @Component({
   selector: 'app-ticket-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule],
+  imports: [
+    CommonModule,
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule,
+    MetodoPagoLabelPipe,
+  ],
   templateUrl: './ticket-dialog.component.html',
   styleUrl: './ticket-dialog.component.scss',
 })
