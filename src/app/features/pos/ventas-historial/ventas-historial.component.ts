@@ -29,6 +29,8 @@ import { NotificationService } from '../../../core/services/notification.service
 import { VentaResponse } from '../../../core/models/venta.models';
 import { TicketDialogComponent } from '../ticket-dialog/ticket-dialog.component';
 import { CarritoItem } from '../services/pos-cart.service';
+import { obtenerClaseMetodoPago } from '../../../core/constants/pagos.constants';
+import { MetodoPagoLabelPipe } from '../../../core/pipes/metodo-pago-label.pipe';
 
 /** Opción estructurada del selector de auditoría por vendedor */
 export interface VendedorOption {
@@ -53,6 +55,7 @@ export interface VendedorOption {
     MatSelectModule,
     MatProgressBarModule,
     MatTooltipModule,
+    MetodoPagoLabelPipe,
   ],
   templateUrl: './ventas-historial.component.html',
   styleUrl: './ventas-historial.component.scss',
@@ -65,6 +68,9 @@ export class VentasHistorialComponent implements OnInit {
 
   /** Indica si el usuario autenticado tiene rol Administrador para auditar por vendedor */
   readonly isAdmin = this.authService.isAdmin;
+
+  /** Helper centralizado para estilizar badges según la forma de pago */
+  readonly obtenerClaseMetodoPago = obtenerClaseMetodoPago;
 
   /** Identificador del usuario autenticado (extraído de sesión o JWT) */
   readonly currentUserId = this.authService.currentUserId;

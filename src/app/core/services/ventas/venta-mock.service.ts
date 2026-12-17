@@ -12,6 +12,7 @@ import {
   DetalleVentaResponse,
 } from '../../models/venta.models';
 import { MOCK_PRODUCTOS } from '../../mocks/repuestos.mock';
+import { obtenerCodigoMetodoPago } from '../../constants/pagos.constants';
 
 /**
  * Simula el comportamiento del backend persistiendo en memoria local durante la sesión.
@@ -50,12 +51,7 @@ export class VentaMockService extends VentaService {
       });
     });
 
-    const metodoTexto =
-      request.metodoPago === 1
-        ? 'Efectivo'
-        : request.metodoPago === 2
-          ? 'Transferencia'
-          : 'Tarjeta';
+    const metodoTexto: string = obtenerCodigoMetodoPago(request.metodoPago);
 
     const usuarioActivo = this.authService.currentUser();
 

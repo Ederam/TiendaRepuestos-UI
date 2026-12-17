@@ -19,6 +19,8 @@ import {
 import { MOCK_PRODUCTOS } from '../../mocks/repuestos.mock';
 import {
   CATEGORIAS_REPUESTOS,
+  coincideFiltroOrigen,
+  esOrigenPropio,
   obtenerSinonimosColision,
 } from '../../constants/categorias.constants';
 
@@ -199,6 +201,21 @@ export class ProductoMockService extends ProductoService {
       filtrados = filtrados.filter(
         (p: Producto) => p.categoriaId === params.categoriaId,
       );
+    }
+
+    if (params.origen && params.origen.trim() !== '') {
+      filtrados = filtrados.filter((p: Producto) =>
+        coincideFiltroOrigen(p.origen, params.origen),
+      );
+    } else {
+      // Priorizar inventario propio primero cuando se consulta "Todos"
+      filtrados.sort((a: Producto, b: Producto) => {
+        const aPropio: boolean = esOrigenPropio(a.origen);
+        const bPropio: boolean = esOrigenPropio(b.origen);
+        if (aPropio && !bPropio) return -1;
+        if (!aPropio && bPropio) return 1;
+        return 0;
+      });
     }
 
     const page: number = params.pageNumber ?? 1;

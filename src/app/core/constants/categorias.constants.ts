@@ -64,6 +64,67 @@ export const FILTROS_MARCAS_POS: readonly FiltroRapidoOpcion[] = FILTROS_MARCA_V
  */
 export const FILTROS_TIPOS_POS: readonly FiltroRapidoOpcion[] = FILTROS_TIPO_REPUESTO;
 
+/** Valores permitidos para el filtro rápido de origen de inventario */
+export type FiltroOrigenValor = '' | 'PROPIO' | 'ALIADO_EUROCAR';
+
+/** Opción tipada para los chips rápidos de origen */
+export interface FiltroOrigenOpcion {
+  label: string;
+  valor: FiltroOrigenValor;
+}
+
+/**
+ * Chips rápidos de origen de inventario para POS e Inventario.
+ * Permite priorizar o aislar inventario propio (MACROLATAS) frente a aliados (EUROCAR).
+ */
+export const FILTROS_ORIGEN_INVENTARIO: readonly FiltroOrigenOpcion[] = [
+  { label: 'Todos', valor: '' },
+  { label: 'MACROLATAS', valor: 'PROPIO' },
+  { label: 'EUROCAR', valor: 'ALIADO_EUROCAR' },
+] as const;
+
+/** Indica si el origen corresponde al inventario propio de MACROLATAS */
+export function esOrigenPropio(origen: string | null | undefined): boolean {
+  const norm: string = (origen ?? 'PROPIO_MACROLATAS').trim().toUpperCase();
+  return norm.startsWith('PROPIO');
+}
+
+/** Evalúa si un producto cumple el filtro rápido de origen seleccionado */
+export function coincideFiltroOrigen(
+  origenProducto: string | null | undefined,
+  filtro: string | null | undefined,
+): boolean {
+  const filtroNorm: string = (filtro ?? '').trim().toUpperCase();
+  if (!filtroNorm) {
+    return true;
+  }
+
+  const prodNorm: string = (origenProducto ?? 'PROPIO_MACROLATAS')
+    .trim()
+    .toUpperCase();
+
+  if (filtroNorm === 'PROPIO' || filtroNorm === 'PROPIO_MACROLATAS') {
+    return prodNorm.startsWith('PROPIO');
+  }
+
+  if (filtroNorm.includes('EUROCAR')) {
+    return prodNorm.includes('EUROCAR');
+  }
+
+  return prodNorm === filtroNorm;
+}
+
+/** Etiqueta corta de presentación para el origen de un repuesto */
+export function obtenerEtiquetaOrigen(
+  origen: string | null | undefined,
+): string {
+  const norm: string = (origen ?? 'PROPIO_MACROLATAS').trim().toUpperCase();
+  if (norm.startsWith('PROPIO')) return 'MACROLATAS';
+  if (norm.includes('EUROCAR')) return 'EUROCAR';
+  if (norm.includes('LATAS')) return 'LATAS';
+  return norm;
+}
+
 /**
  * Diccionario de sinónimos y variantes terminológicas de colisión para búsqueda inteligente.
  * Normaliza términos equivalentes como BOMPER <-> BUMPER <-> DEFENSA bajo la misma condición.

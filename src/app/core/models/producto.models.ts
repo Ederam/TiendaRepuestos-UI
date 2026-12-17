@@ -14,6 +14,7 @@ export type CondicionRepuesto = 'Nuevo' | 'Segunda';
 export type OrigenInventario =
   | 'PROPIO_MACROLATAS'
   | 'ALIADO_EUROCAR'
+  | 'EXTERNO_EUROCAR'
   | 'ALIADO_LATAS';
 
 /**

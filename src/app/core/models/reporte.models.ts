@@ -1,5 +1,6 @@
 /**
  * @fileoverview DTOs y modelos de métricas operativas y financieras para MACROLATAS.
+ * Alineado con `ReporteDashboardDto` de ASP.NET Core 8 Web API.
  */
 
 export interface MetricasResumen {
@@ -13,6 +14,7 @@ export interface RepuestoTopVentas {
   productoId: string | number;
   codigo: string;
   nombre: string;
+  origen?: string;
   categoria: string;
   unidadesVendidas: number;
   ingresosGenerados: number;
@@ -25,10 +27,27 @@ export interface MetodoPagoDistribucion {
   porcentaje: number;
 }
 
+export interface MargenSegmentoDto {
+  ingresos: number;
+  costoEstimado: number;
+  margenEstimado: number;
+  porcentajeMargen: number;
+}
+
+export interface MargenEstimadoHoyDto {
+  disponible: boolean;
+  margenTotal: number;
+  ventaPropia: MargenSegmentoDto;
+  ventaTerceros: MargenSegmentoDto;
+  itemsConCostoRegistrado: number;
+  itemsSinCostoRegistrado: number;
+}
+
 export interface DashboardReporteResponse {
   resumen: MetricasResumen;
   topRepuestos: RepuestoTopVentas[];
   distribucionPagos: MetodoPagoDistribucion[];
+  margenEstimadoHoy?: MargenEstimadoHoyDto;
 }
 
 export interface StockCriticoItem {

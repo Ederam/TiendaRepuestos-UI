@@ -13,6 +13,8 @@ import {
   CreateProductoRequest,
   CargaMasivaItemRequest,
   CargaMasivaResponse,
+  CondicionRepuesto,
+  OrigenInventario,
 } from '../../models/producto.models';
 import {
   PagedResponse,
@@ -50,6 +52,22 @@ export class ProductoHttpService extends ProductoService {
     return `00000000-0000-0000-0000-${id.toString().padStart(12, '0')}`;
   }
 
+  private normalizarCondicion(valor?: string): CondicionRepuesto {
+    const norm: string = (valor ?? '').trim().toLowerCase();
+    if (norm.startsWith('seg') || norm.includes('usad')) {
+      return 'Segunda';
+    }
+    return 'Nuevo';
+  }
+
+  private normalizarOrigen(valor?: string): OrigenInventario {
+    const norm: string = (valor ?? '').trim().toUpperCase();
+    if (norm === 'ALIADO_EUROCAR') return 'ALIADO_EUROCAR';
+    if (norm === 'EXTERNO_EUROCAR') return 'EXTERNO_EUROCAR';
+    if (norm === 'ALIADO_LATAS') return 'ALIADO_LATAS';
+    return 'PROPIO_MACROLATAS';
+  }
+
   private normalizarProducto(dto: BackendProductoDto): Producto {
     const parsedCategoriaId = Number(dto.categoriaId);
     let catIdFinal = 1;
@@ -71,8 +89,8 @@ export class ProductoHttpService extends ProductoService {
       nombreCategoria: dto.nombreCategoria || 'General',
       marcaRepuesto: dto.marcaRepuesto || 'GENÉRICO',
       marcaVehiculo: dto.marcaVehiculo || 'MULTIMARCA',
-      condicion: (dto.condicion as any) || 'Nuevo',
-      origen: (dto.origen as any) || 'PROPIO_MACROLATAS',
+      condicion: this.normalizarCondicion(dto.condicion),
+      origen: this.normalizarOrigen(dto.origen),
       ubicacion: dto.ubicacion || 'BODEGA PRINCIPAL',
       costo: dto.costo ?? 0,
       precioVenta: dto.precioVenta ?? 0,
@@ -119,6 +137,9 @@ export class ProductoHttpService extends ProductoService {
     }
     if (params.soloActivos !== undefined && params.soloActivos !== null) {
       httpParams = httpParams.set('soloActivos', params.soloActivos.toString());
+    }
+    if (params.origen && params.origen.trim() !== '') {
+      httpParams = httpParams.set('origen', params.origen.trim());
     }
 
     httpParams = httpParams.set(

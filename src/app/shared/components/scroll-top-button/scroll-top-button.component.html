@@ -1,0 +1,11 @@
+@if (visible()) {
+<button type="button" class="btn-scroll-top"
+    [class.elevate-mobile]="elevarEnMovil()"
+    [class.anchored-desktop]="ancladoAlContenedorDesktop()"
+    (click)="irArriba()"
+    matTooltip="Ir arriba (Buscador y filtros)"
+    matTooltipPosition="left"
+    aria-label="Volver arriba al buscador">
+    <mat-icon>arrow_upward</mat-icon>
+</button>
+}

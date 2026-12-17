@@ -24,52 +24,31 @@
             <mat-icon class="search-icon">search</mat-icon>
             <input type="text" [formControl]="searchControl" placeholder="Buscar por código, nombre o marca (ej: Farola Optra, F-222)..."
                 class="native-search-input" />
-            @if (searchControl.value || filtroTipoSeleccionado() || filtroMarcaSeleccionada()) {
+            @if (searchControl.value || filtroOrigenSeleccionado() || filtroTipoSeleccionado() || filtroMarcaSeleccionada()) {
             <button mat-icon-button (click)="limpiarFiltro()" class="btn-clear-search" matTooltip="Limpiar todos los filtros">
                 <mat-icon>close</mat-icon>
             </button>
             }
         </div>
 
-        <!-- Doble Fila Homologada con POS: MARCA y TIPO -->
-        <div class="filters-container-unified">
-            <!-- Fila 1: MARCA -->
-            <div class="filters-pills-row">
-                <span class="pills-row-title">MARCA:</span>
-                <div class="pills-wrapper">
-                    @for (marca of filtrosMarca; track marca.label) {
-                    <button type="button" class="pill-chip brand-pill notranslate" translate="no"
-                        [class.active]="filtroMarcaSeleccionada() === marca.valor"
-                        (click)="seleccionarFiltroMarca(marca.valor)">
-                        {{ marca.label }}
-                    </button>
-                    }
-                </div>
-            </div>
-
-            <!-- Fila 2: TIPO -->
-            <div class="filters-pills-row">
-                <span class="pills-row-title">TIPO:</span>
-                <div class="pills-wrapper">
-                    @for (filtro of filtrosTipo; track filtro.label) {
-                    <button type="button" class="pill-chip notranslate" translate="no"
-                        [class.active]="filtroTipoSeleccionado() === filtro.valor"
-                        (click)="seleccionarFiltroTipo(filtro.valor)">
-                        {{ filtro.label }}
-                    </button>
-                    }
-                </div>
-            </div>
-        </div>
+        <!-- Filtros Unificados de Origen, Marca y Tipo (compartidos con /pos) -->
+        <app-catalogo-filtros
+            [origenSeleccionado]="filtroOrigenSeleccionado()"
+            [marcaSeleccionada]="filtroMarcaSeleccionada()"
+            [tipoSeleccionado]="filtroTipoSeleccionado()"
+            (origenChange)="seleccionarFiltroOrigen($event)"
+            (marcaChange)="seleccionarFiltroMarca($event)"
+            (tipoChange)="seleccionarFiltroTipo($event)"
+            (limpiar)="limpiarFiltro()" />
     </section>
 
     @if (isLoading()) {
     <mat-progress-bar mode="indeterminate" class="loading-bar"></mat-progress-bar>
     }
 
-    <!-- Grilla de Repuestos -->
+    <!-- Grilla de Repuestos (Tabla en >= 768px + Tarjetas Compactas con Editar visible en < 768px) -->
     <div class="table-container-card">
-        <div class="table-responsive">
+        <div class="table-responsive desktop-table-view">
             <table mat-table [dataSource]="productos()" class="custom-dark-table">
                 <!-- Código / SKU -->
                 <ng-container matColumnDef="codigo">
@@ -86,6 +65,11 @@
                         <div class="prod-desc-col">
                             <span class="name-text">{{ p.nombre }}</span>
                             <div class="tags-group">
+                                <span class="tag origin-tag notranslate" translate="no"
+                                    [class.origin-own]="esOrigenPropio(p.origen)"
+                                    [class.origin-ally]="!esOrigenPropio(p.origen)">
+                                    {{ obtenerEtiquetaOrigen(p.origen) }}
+                                </span>
                                 <span class="tag gen notranslate" translate="no">{{ p.marcaRepuesto || 'GENÉRICO' }}</span>
                                 <span class="tag cond">{{ p.condicion || 'Nuevo' }}</span>
                                 @if (p.marcaVehiculo && p.marcaVehiculo !== 'MULTIMARCA') {
@@ -140,8 +124,8 @@
 
                 <!-- Acciones -->
                 <ng-container matColumnDef="acciones">
-                    <th mat-header-cell *matHeaderCellDef class="text-center">Acciones</th>
-                    <td mat-cell *matCellDef="let p" class="text-center">
+                    <th mat-header-cell *matHeaderCellDef class="text-center sticky-actions-col">Acciones</th>
+                    <td mat-cell *matCellDef="let p" class="text-center sticky-actions-col">
                         <button mat-icon-button (click)="abrirModalEditar(p)" class="btn-edit"
                             matTooltip="Editar Repuesto">
                             <mat-icon>edit</mat-icon>
@@ -160,9 +144,57 @@
             </table>
         </div>
 
+        <!-- Vista Móvil (< 768px): Tarjetas Compactas con Botón "Editar" Siempre Visible -->
+        <div class="mobile-inventory-cards">
+            @for (p of productos(); track p.id || p.codigo) {
+            <div class="inv-mobile-card">
+                <div class="inv-card-top">
+                    <span class="code-pill notranslate" translate="no">{{ p.codigo || 'SIN-COD' }}</span>
+                    <span class="stock-badge" [class.out]="p.stockActual === 0"
+                        [class.low]="p.stockActual > 0 && esStockCritico(p)"
+                        [class.good]="p.stockActual > p.stockMinimo">
+                        @if (esStockCritico(p)) {
+                        <mat-icon class="warn-icon">warning</mat-icon>
+                        }
+                        <span>{{ p.stockActual }} u.</span>
+                    </span>
+                    <button type="button" class="btn-edit-mobile" (click)="abrirModalEditar(p)"
+                        aria-label="Editar repuesto">
+                        <mat-icon>edit</mat-icon>
+                        <span>Editar</span>
+                    </button>
+                </div>
+
+                <div class="inv-card-title notranslate" translate="no">{{ p.nombre }}</div>
+
+                <div class="inv-card-tags">
+                    <span class="tag origin-tag notranslate" translate="no"
+                        [class.origin-own]="esOrigenPropio(p.origen)"
+                        [class.origin-ally]="!esOrigenPropio(p.origen)">
+                        {{ obtenerEtiquetaOrigen(p.origen) }}
+                    </span>
+                    <span class="tag gen notranslate" translate="no">{{ p.marcaRepuesto || 'GENÉRICO' }}</span>
+                    <span class="tag cond">{{ p.condicion || 'Nuevo' }}</span>
+                    <span class="tag loc notranslate" translate="no">{{ p.ubicacion || 'BODEGA PRINCIPAL' }}</span>
+                </div>
+
+                <div class="inv-card-footer">
+                    <span class="inv-cat-label">{{ p.nombreCategoria || 'Colisión' }}</span>
+                    <span class="inv-price-val">{{ p.precioVenta | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+                </div>
+            </div>
+            } @empty {
+            <div class="inv-mobile-empty">
+                No se encontraron repuestos con los criterios seleccionados.
+            </div>
+            }
+        </div>
+
         <!-- Paginador Sincronizado -->
         <mat-paginator [length]="totalItems()" [pageSize]="pageSize()" [pageIndex]="pageIndex()"
             [pageSizeOptions]="[10, 20, 50]" (page)="onPageChange($event)" showFirstLastButtons>
         </mat-paginator>
     </div>
+
+    <app-scroll-top-button />
 </div>

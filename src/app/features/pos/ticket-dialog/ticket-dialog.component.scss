@@ -7,12 +7,17 @@
   color: #f8fafc;
   padding: 1rem;
   border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  overflow: hidden;
 
   .modal-actions-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1rem;
+    flex-shrink: 0;
+    margin-bottom: 0.85rem;
     padding-bottom: 0.75rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 
@@ -43,7 +48,7 @@
     }
   }
 
-  // Contenedor térmico simulado en pantalla
+  // Contenedor térmico simulado en pantalla con scroll interno discreto
   .thermal-ticket-container {
     background-color: #18181b;
     color: #e4e4e7;
@@ -53,6 +58,29 @@
     font-family: 'Courier New', Courier, monospace;
     font-size: 0.82rem;
     line-height: 1.35;
+    max-height: 75vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #334155 #18181b;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: #18181b;
+      border-radius: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+
+      &:hover {
+        background: #475569;
+      }
+    }
 
     .ticket-header {
       text-align: center;
@@ -182,10 +210,14 @@
   }
 }
 
-// Reglas de Impresión Nativa (80mm blanco y negro papel real)
+// Reglas de Impresión Nativa (80mm blanco y negro papel real sin recortes de scroll)
 @media print {
-  body * {
-    visibility: hidden;
+  .ticket-modal-wrapper {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: transparent !important;
   }
 
   .no-print {
@@ -193,15 +225,12 @@
   }
 
   #printable-ticket,
-  #printable-ticket * {
-    visibility: visible;
-  }
-
-  #printable-ticket {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 80mm;
+  .thermal-ticket-container {
+    position: static !important;
+    width: 80mm !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #000000 !important;
     border: none !important;
@@ -209,6 +238,7 @@
 
     * {
       color: #000000 !important;
+      visibility: visible !important;
     }
 
     .divider-dashed {

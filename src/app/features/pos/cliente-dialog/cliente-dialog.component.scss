@@ -17,20 +17,61 @@
 
   .client-form-grid {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 12px;
+    padding-top: 4px;
+
+    .col-5 {
+      grid-column: span 5;
+    }
 
     .col-6 {
       grid-column: span 6;
+    }
+
+    .col-7 {
+      grid-column: span 7;
     }
 
     .col-12 {
       grid-column: span 12;
     }
 
+    @media (max-width: 600px) {
+      .col-5,
+      .col-6,
+      .col-7 {
+        grid-column: span 12;
+      }
+    }
+
     .toggle-row {
       margin-top: 4px;
       margin-bottom: 8px;
+    }
+
+    .nit-dv-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #94a3b8;
+      user-select: none;
+      white-space: nowrap;
+
+      &.dv-ready {
+        background: rgba(52, 211, 153, 0.16);
+        border-color: rgba(52, 211, 153, 0.45);
+        color: #34d399;
+      }
     }
   }
 }

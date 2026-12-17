@@ -6,6 +6,7 @@
 
 import { Component, OnInit, inject, signal, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 
 // Angular Material
 import { MatCardModule } from '@angular/material/card';
@@ -13,7 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
-// Services & Models
+// Services, Pipes & Models
 import { ReporteService } from '../../../core/services/reportes/reporte.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import {
@@ -21,6 +22,8 @@ import {
   MetodoPagoDistribucion,
   RepuestoTopVentas,
 } from '../../../core/models/reporte.models';
+import { obtenerClaseMetodoPago } from '../../../core/constants/pagos.constants';
+import { MetodoPagoLabelPipe } from '../../../core/pipes/metodo-pago-label.pipe';
 
 export interface MetodoPagoViewItem {
   metodo: string;
@@ -65,6 +68,7 @@ const ESTADO_INICIAL_DASHBOARD: DashboardViewState = {
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
+    MetodoPagoLabelPipe,
   ],
   templateUrl: './reportes-dashboard.component.html',
   styleUrl: './reportes-dashboard.component.scss',
@@ -74,6 +78,14 @@ export class ReportesDashboardComponent implements OnInit {
   private readonly notify: NotificationService = inject(NotificationService);
 
   readonly isLoading: WritableSignal<boolean> = signal<boolean>(false);
+
+  /** Mensaje de error visible si falla el consumo de GET /api/Reportes/dashboard */
+  readonly errorMensaje: WritableSignal<string | null> = signal<string | null>(
+    null,
+  );
+
+  /** Helper centralizado para asignar clase CSS a cada medio de pago */
+  readonly obtenerClaseMetodoPago = obtenerClaseMetodoPago;
 
   /** Datos reactivos del reporte sincronizados con la plantilla HTML (sin valores mock quemados) */
   readonly datos: WritableSignal<DashboardViewState> =
@@ -88,6 +100,8 @@ export class ReportesDashboardComponent implements OnInit {
    */
   cargarMetricas(): void {
     this.isLoading.set(true);
+    this.errorMensaje.set(null);
+
     this.reporteService.getDashboardMetricas().subscribe({
       next: (res: DashboardReporteResponse) => {
         const nuevosTop: TopRepuestoViewItem[] = (res?.topRepuestos ?? []).map(
@@ -123,23 +137,25 @@ export class ReportesDashboardComponent implements OnInit {
 
         this.isLoading.set(false);
       },
-      error: () => {
-        this.datos.set(ESTADO_INICIAL_DASHBOARD);
-        this.notify.showError(
-          'No fue posible obtener las métricas actualizadas desde el servidor.',
-        );
+      error: (err: HttpErrorResponse) => {
+        const detalleBackend: string =
+          typeof err?.error === 'object' &&
+          err.error !== null &&
+          'detail' in err.error &&
+          typeof (err.error as { detail?: unknown }).detail === 'string'
+            ? (err.error as { detail: string }).detail
+            : '';
+
+        const mensaje: string =
+          detalleBackend ||
+          (err?.status
+            ? `No fue posible cargar las métricas del dashboard (HTTP ${err.status}).`
+            : 'No fue posible conectar con el servidor de reportes. Verifique que el backend esté activo.');
+
+        this.errorMensaje.set(mensaje);
+        this.notify.showError(mensaje);
         this.isLoading.set(false);
       },
     });
-  }
-
-  /**
-   * Normaliza la clase CSS de la barra de distribución según el medio de pago reportado.
-   */
-  obtenerClaseMetodoPago(metodo: string): string {
-    const valor: string = metodo.toLowerCase();
-    if (valor.includes('efectivo')) return 'efectivo';
-    if (valor.includes('transfer')) return 'transferencia';
-    return 'tarjeta';
   }
 }

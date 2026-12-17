@@ -33,6 +33,8 @@ export interface ProductoFilterParams {
   categoriaId?: number | null;
   /** Filtro de estado: true para activos, false para inactivos o ambos si no se define */
   soloActivos?: boolean;
+  /** Filtro opcional por origen de inventario (ej. PROPIO, ALIADO_EUROCAR, EXTERNO_EUROCAR) */
+  origen?: string;
   /** Número de página actual */
   pageNumber?: number;
   /** Tamaño de página */

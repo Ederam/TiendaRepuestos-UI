@@ -1,0 +1,54 @@
+.btn-scroll-top {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 880;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(6px);
+  color: #38bdf8;
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+
+  mat-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
+
+  &:hover {
+    background: #0284c7;
+    border-color: #bae6fd;
+    color: #ffffff;
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  // En escritorio dentro de /pos se ancla a la esquina inferior derecha del catálogo para no tapar el panel Ticket
+  &.anchored-desktop {
+    @media (min-width: 1024px) {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+    }
+  }
+
+  @media (max-width: 1023.98px) {
+    right: 16px;
+    bottom: 20px;
+
+    &.elevate-mobile {
+      bottom: 80px;
+    }
+  }
+}

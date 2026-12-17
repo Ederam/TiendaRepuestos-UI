@@ -1,6 +1,6 @@
-<mat-sidenav-container class="layout-container" autosize>
-    <!-- Barra Lateral Integrada (Sidenav) -->
-    <mat-sidenav mode="side" opened class="sidebar">
+<mat-sidenav-container class="layout-container" [hasBackdrop]="isMobile()">
+    <!-- Barra Lateral Integrada en Escritorio / Drawer Superpuesto en Móvil (< 768px) -->
+    <mat-sidenav #sidenav [mode]="isMobile() ? 'over' : 'side'" [opened]="!isMobile()" class="sidebar">
         <div class="sidebar-header">
             <div class="logo-box">
                 <mat-icon class="brand-icon">directions_car</mat-icon>
@@ -16,7 +16,8 @@
             @for (item of navItems; track item.route) {
             @if (!item.adminOnly || isAdmin()) {
             <a mat-list-item [routerLink]="item.route" routerLinkActive="active-link"
-                [routerLinkActiveOptions]="{ exact: item.exact || false }" class="nav-link">
+                [routerLinkActiveOptions]="{ exact: item.exact || false }" class="nav-link"
+                (click)="cerrarMenuEnMovil()">
                 <mat-icon matListItemIcon class="nav-icon">{{ item.icon }}</mat-icon>
                 <span matListItemTitle class="nav-label">{{ item.label }}</span>
             </a>
@@ -34,7 +35,13 @@
     <mat-sidenav-content class="main-content-wrapper">
         <!-- Toolbar Superior -->
         <mat-toolbar class="top-toolbar">
-            <span class="system-title">Sistema de Gestión Comercial</span>
+            @if (isMobile()) {
+            <button mat-icon-button type="button" (click)="sidenav.toggle()" aria-label="Abrir menú de navegación"
+                class="hamburger-btn">
+                <mat-icon>menu</mat-icon>
+            </button>
+            }
+            <span class="system-title">{{ isMobile() ? 'MACROLATAS' : 'Sistema de Gestión Comercial' }}</span>
             <span class="toolbar-spacer"></span>
 
             <!-- Datos de Usuario y Menú -->

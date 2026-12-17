@@ -4,37 +4,73 @@
 </h2>
 
 <mat-dialog-content class="dialog-body">
-    <form [formGroup]="form" class="client-form-grid">
-        <!-- Documento / NIT -->
-        <mat-form-field appearance="outline" class="col-6">
-            <mat-label>Cédula o NIT *</mat-label>
-            <input matInput formControlName="documento" placeholder="Ej: 80123456" />
-            @if (form.get('documento')?.hasError('required') && form.get('documento')?.touched) {
-            <mat-error>El documento es obligatorio.</mat-error>
+    <form [formGroup]="form" class="client-form-grid" (ngSubmit)="guardar()">
+        <!-- Tipo de Documento -->
+        <mat-form-field appearance="outline" class="col-5">
+            <mat-label>Tipo Doc. *</mat-label>
+            <mat-select formControlName="tipoDocumento">
+                @for (tipo of tiposDocumento; track tipo.codigo) {
+                <mat-option [value]="tipo.codigo">{{ tipo.etiqueta }}</mat-option>
+                }
+            </mat-select>
+        </mat-form-field>
+
+        <!-- Número de NIT / Cédula con Badge automático de DV DIAN (Módulo 11) -->
+        <mat-form-field appearance="outline" class="col-7">
+            <mat-label>{{ obtenerEtiquetaDocumento() }}</mat-label>
+            <input matInput formControlName="documento"
+                inputmode="numeric"
+                (input)="onDocumentoInput($event)"
+                [attr.maxlength]="esTipoNit() ? 12 : 15"
+                [placeholder]="obtenerPlaceholderDocumento()"
+                autocomplete="off" class="notranslate" translate="no" />
+            <mat-icon matPrefix>badge</mat-icon>
+            @if (esTipoNit()) {
+            <span matSuffix class="nit-dv-badge notranslate" translate="no"
+                [class.dv-ready]="digitoVerificacionNit() !== null"
+                matTooltip="Dígito de Verificación calculado automáticamente (Módulo 11 DIAN)">
+                - {{ digitoVerificacionNit() !== null ? digitoVerificacionNit() : 'DV' }}
+            </span>
+            }
+            @if (form.controls.documento.hasError('required') && form.controls.documento.touched) {
+            <mat-error>El número de documento es obligatorio.</mat-error>
+            } @else if (form.controls.documento.hasError('consumidorFinalReservado')) {
+            <mat-error>Ingrese un NIT o Cédula real distinto al de mostrador.</mat-error>
+            } @else if (form.controls.documento.hasError('formatoNit') && form.controls.documento.touched) {
+            <mat-error>Ingrese de 6 a 12 dígitos numéricos del NIT (el DV se calcula solo).</mat-error>
+            } @else if (form.controls.documento.hasError('formatoCcCe') && form.controls.documento.touched) {
+            <mat-error>Solo dígitos numéricos sin guiones (de 5 a 15 dígitos).</mat-error>
+            }
+        </mat-form-field>
+
+        <!-- Nombre Completo o Razón Social -->
+        <mat-form-field appearance="outline" class="col-12">
+            <mat-label>Nombre Completo o Razón Social *</mat-label>
+            <input matInput formControlName="nombre" placeholder="Ej: Taller Mecánico Los Andes S.A.S."
+                autocomplete="off" />
+            @if (form.controls.nombre.hasError('required') && form.controls.nombre.touched) {
+            <mat-error>El nombre o razón social es obligatorio.</mat-error>
             }
         </mat-form-field>
 
         <!-- Teléfono -->
         <mat-form-field appearance="outline" class="col-6">
             <mat-label>Teléfono / Celular</mat-label>
-            <input matInput formControlName="telefono" placeholder="Ej: 3124506256" />
+            <input matInput formControlName="telefono" placeholder="Ej: 3124506256" inputmode="tel" />
         </mat-form-field>
 
-        <!-- Nombre o Razón Social -->
-        <mat-form-field appearance="outline" class="col-12">
-            <mat-label>Nombre Completo o Razón Social *</mat-label>
-            <input matInput formControlName="nombre" placeholder="Ej: Taller Mecánico Los Andes" />
-            @if (form.get('nombre')?.hasError('required') && form.get('nombre')?.touched) {
-            <mat-error>El nombre es obligatorio.</mat-error>
-            }
+        <!-- Dirección -->
+        <mat-form-field appearance="outline" class="col-6">
+            <mat-label>Dirección Comercial</mat-label>
+            <input matInput formControlName="direccion" placeholder="Ej: Calle 65 # 27B - 13" />
         </mat-form-field>
 
         <!-- Correo Electrónico (Para factura electrónica) -->
         <mat-form-field appearance="outline" class="col-12">
             <mat-label>Correo Electrónico (Para Factura Electrónica)</mat-label>
             <input matInput type="email" formControlName="correo" placeholder="facturacion@ejemplo.com" />
-            @if (form.get('correo')?.hasError('email')) {
-            <mat-error>Ingrese un correo válido.</mat-error>
+            @if (form.controls.correo.hasError('email') && form.controls.correo.touched) {
+            <mat-error>Ingrese un correo electrónico válido.</mat-error>
             }
         </mat-form-field>
 
@@ -48,10 +84,10 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end" class="dialog-actions">
-    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
-    <button mat-flat-button color="primary" type="button" [disabled]="form.invalid" (click)="guardar()"
+    <button mat-button type="button" (click)="cancelar()" [disabled]="isGuardando()">Cancelar</button>
+    <button mat-flat-button color="primary" type="button" [disabled]="isGuardando()" (click)="guardar()"
         class="btn-primary-fix">
         <mat-icon>check</mat-icon>
-        <span>Guardar Cliente</span>
+        <span>{{ isGuardando() ? 'Guardando...' : 'Guardar Cliente' }}</span>
     </button>
 </mat-dialog-actions>

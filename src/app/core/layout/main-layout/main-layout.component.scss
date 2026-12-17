@@ -1,17 +1,22 @@
 :host {
   display: block;
-  width: 100vw;
+  width: 100%;
+  max-width: 100%;
   height: 100vh;
+  height: 100dvh;
+  overflow-x: hidden;
   background-color: #0b1120;
 }
 
 .layout-container {
   width: 100%;
+  max-width: 100%;
   height: 100%;
   background-color: #0b1120;
 
   .sidebar {
     width: 260px;
+    max-width: 82vw;
     background-color: #0d1527 !important;
     border-right: 1px solid rgba(255, 255, 255, 0.12);
     display: flex;
@@ -166,21 +171,53 @@
     background-color: #0b1120;
     display: flex;
     flex-direction: column;
+    width: auto;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
 
     .top-toolbar {
       background-color: #0d1527 !important;
       color: #f8fafc;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       height: 64px;
+      width: 100%;
+      max-width: 100%;
       padding: 0 24px;
       display: flex;
       align-items: center;
+      gap: 8px;
+      box-sizing: border-box;
+
+      @media (max-width: 767.98px) {
+        height: 56px;
+        padding: 0 12px;
+      }
+
+      .hamburger-btn {
+        color: #f8fafc;
+        margin-left: -4px;
+        flex-shrink: 0;
+
+        &:hover {
+          color: #38bdf8;
+        }
+      }
 
       .system-title {
         font-size: 1.05rem;
         font-weight: 700;
         color: #f8fafc;
         letter-spacing: -0.3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        @media (max-width: 767.98px) {
+          font-size: 0.98rem;
+          font-weight: 800;
+          letter-spacing: 0.3px;
+        }
       }
 
       .toolbar-spacer {
@@ -191,16 +228,31 @@
         display: flex;
         align-items: center;
         gap: 12px;
+        min-width: 0;
+
+        @media (max-width: 767.98px) {
+          gap: 6px;
+        }
 
         .user-text {
           display: flex;
           flex-direction: column;
           align-items: flex-end;
+          min-width: 0;
 
           .user-name {
             font-size: 0.88rem;
             font-weight: 700;
             color: #f8fafc;
+            max-width: 160px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+
+            @media (max-width: 479.98px) {
+              max-width: 115px;
+              font-size: 0.8rem;
+            }
           }
 
           .user-role {
@@ -227,6 +279,11 @@
 
     .page-container {
       flex: 1;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      overflow-x: hidden;
       overflow-y: auto;
       background-color: #0b1120;
     }
