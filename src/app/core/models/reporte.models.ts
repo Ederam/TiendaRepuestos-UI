@@ -10,7 +10,7 @@ export interface MetricasResumen {
 }
 
 export interface RepuestoTopVentas {
-  productoId: number;
+  productoId: string | number;
   codigo: string;
   nombre: string;
   categoria: string;
@@ -32,17 +32,24 @@ export interface DashboardReporteResponse {
 }
 
 export interface StockCriticoItem {
-  productoId: number;
-  codigo: string;
+  id?: string;
+  productoId?: string | number;
+  codigo?: string;
+  codigoParte?: string;
   nombre: string;
+  categoria?: string;
   stockActual: number;
   stockMinimo: number;
-  deficit: number;
+  deficit?: number;
 }
 
 export interface TopVendidoItem {
-  productoId: number;
-  nombre: string;
+  productoId: string | number;
+  nombre?: string;
+  nombreProducto?: string;
+  codigo?: string;
+  codigoParte?: string;
+  categoria?: string;
   totalUnidadesVendidas: number;
   totalRecaudado: number;
 }

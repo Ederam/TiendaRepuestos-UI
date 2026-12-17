@@ -1,9 +1,10 @@
 /**
  * @fileoverview Dashboard de analítica y métricas para MACROLATAS.
- * Proporciona indicadores KPI, distribución de medios de pago y rotación de repuestos.
+ * Proporciona indicadores KPI, distribución de medios de pago y rotación de repuestos
+ * sincronizados en vivo desde ReporteService (HTTP real o Mock según environment.useMocks).
  */
 
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 // Angular Material
@@ -14,7 +15,46 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 // Services & Models
 import { ReporteService } from '../../../core/services/reportes/reporte.service';
-import { DashboardReporteResponse } from '../../../core/models/reporte.models';
+import { NotificationService } from '../../../core/services/notification.service';
+import {
+  DashboardReporteResponse,
+  MetodoPagoDistribucion,
+  RepuestoTopVentas,
+} from '../../../core/models/reporte.models';
+
+export interface MetodoPagoViewItem {
+  metodo: string;
+  total: number;
+  transacciones: number;
+  porcentaje: number;
+}
+
+export interface TopRepuestoViewItem {
+  productoId: string | number;
+  codigo: string;
+  nombre: string;
+  cantidadVendida: number;
+  linea: string;
+  totalGenerado: number;
+}
+
+export interface DashboardViewState {
+  ingresosHoy: number;
+  transaccionesHoy: number;
+  repuestosBajoStock: number;
+  totalRepuestosActivos: number;
+  ventasPorMetodo: MetodoPagoViewItem[];
+  topRepuestos: TopRepuestoViewItem[];
+}
+
+const ESTADO_INICIAL_DASHBOARD: DashboardViewState = {
+  ingresosHoy: 0,
+  transaccionesHoy: 0,
+  repuestosBajoStock: 0,
+  totalRepuestosActivos: 0,
+  ventasPorMetodo: [],
+  topRepuestos: [],
+};
 
 @Component({
   selector: 'app-reportes-dashboard',
@@ -30,121 +70,76 @@ import { DashboardReporteResponse } from '../../../core/models/reporte.models';
   styleUrl: './reportes-dashboard.component.scss',
 })
 export class ReportesDashboardComponent implements OnInit {
-  private readonly reporteService = inject(ReporteService);
+  private readonly reporteService: ReporteService = inject(ReporteService);
+  private readonly notify: NotificationService = inject(NotificationService);
 
-  readonly isLoading = signal<boolean>(false);
+  readonly isLoading: WritableSignal<boolean> = signal<boolean>(false);
 
-  /** Datos reactivos del reporte sincronizados con la plantilla HTML */
-  readonly datos = signal({
-    ingresosHoy: 4850000,
-    transaccionesHoy: 7,
-    repuestosBajoStock: 3,
-    totalRepuestosActivos: 28,
-    ventasPorMetodo: [
-      {
-        metodo: 'Efectivo',
-        total: 2450000,
-        transacciones: 4,
-        porcentaje: 50.5,
-      },
-      {
-        metodo: 'Transferencia (Bancolombia/Nequi)',
-        total: 1800000,
-        transacciones: 2,
-        porcentaje: 37.1,
-      },
-      {
-        metodo: 'Tarjeta Débito/Crédito',
-        total: 600000,
-        transacciones: 1,
-        porcentaje: 12.4,
-      },
-    ],
-    topRepuestos: [
-      {
-        codigo: 'HLX-CAP-001',
-        nombre: 'Capó Delantero Toyota Hilux 2021-2024',
-        cantidadVendida: 5,
-        linea: 'Latas y Carrocería',
-        totalGenerado: 6250000,
-      },
-      {
-        codigo: 'HLX-FAR-004',
-        nombre: 'Farola Izquierda Toyota Hilux LED',
-        cantidadVendida: 4,
-        linea: 'Iluminación',
-        totalGenerado: 2880000,
-      },
-      {
-        codigo: 'DMX-BMP-003',
-        nombre: 'Bumper Delantero Chevrolet D-Max 2018-2022',
-        cantidadVendida: 3,
-        linea: 'Bumpers y Defensas',
-        totalGenerado: 1620000,
-      },
-      {
-        codigo: 'CHV-CMP-007',
-        nombre: 'Compuerta Trasera Chevrolet Luv D-Max',
-        cantidadVendida: 2,
-        linea: 'Latas y Carrocería',
-        totalGenerado: 2200000,
-      },
-      {
-        codigo: 'REN-GDB-005',
-        nombre: 'Guardabarro Izquierdo Renault Duster',
-        cantidadVendida: 2,
-        linea: 'Latas y Carrocería',
-        totalGenerado: 640000,
-      },
-    ],
-  });
+  /** Datos reactivos del reporte sincronizados con la plantilla HTML (sin valores mock quemados) */
+  readonly datos: WritableSignal<DashboardViewState> =
+    signal<DashboardViewState>(ESTADO_INICIAL_DASHBOARD);
 
   ngOnInit(): void {
     this.cargarMetricas();
   }
 
+  /**
+   * Recarga en vivo las 4 tarjetas KPI, el Top 5 y la distribución por medio de pago.
+   */
   cargarMetricas(): void {
     this.isLoading.set(true);
     this.reporteService.getDashboardMetricas().subscribe({
       next: (res: DashboardReporteResponse) => {
-        if (res) {
-          const nuevosTop =
-            res.topRepuestos?.map((item) => ({
-              codigo: item.codigo,
-              nombre: item.nombre,
-              cantidadVendida: item.unidadesVendidas,
-              linea: item.categoria,
-              totalGenerado: item.ingresosGenerados,
-            })) ?? this.datos().topRepuestos;
+        const nuevosTop: TopRepuestoViewItem[] = (res?.topRepuestos ?? []).map(
+          (item: RepuestoTopVentas) => ({
+            productoId: item.productoId,
+            codigo: item.codigo || '—',
+            nombre: item.nombre || 'Repuesto',
+            cantidadVendida: Number(item.unidadesVendidas ?? 0),
+            linea: item.categoria || 'General',
+            totalGenerado: Number(item.ingresosGenerados ?? 0),
+          }),
+        );
 
-          const nuevosPagos =
-            res.distribucionPagos?.map((pago) => ({
-              metodo: pago.metodoPago,
-              total: pago.totalMonto,
-              transacciones: pago.cantidadTransacciones,
-              porcentaje: pago.porcentaje,
-            })) ?? this.datos().ventasPorMetodo;
+        const nuevosPagos: MetodoPagoViewItem[] = (
+          res?.distribucionPagos ?? []
+        ).map((pago: MetodoPagoDistribucion) => ({
+          metodo: pago.metodoPago || 'Efectivo',
+          total: Number(pago.totalMonto ?? 0),
+          transacciones: Number(pago.cantidadTransacciones ?? 0),
+          porcentaje: Number(pago.porcentaje ?? 0),
+        }));
 
-          this.datos.set({
-            ingresosHoy:
-              res.resumen?.ingresosHoyMonto ?? this.datos().ingresosHoy,
-            transaccionesHoy:
-              res.resumen?.ventasHoyTotal ?? this.datos().transaccionesHoy,
-            repuestosBajoStock:
-              res.resumen?.repuestosStockCritico ??
-              this.datos().repuestosBajoStock,
-            totalRepuestosActivos:
-              res.resumen?.totalReferenciasActivas ??
-              this.datos().totalRepuestosActivos,
-            ventasPorMetodo: nuevosPagos,
-            topRepuestos: nuevosTop,
-          });
-        }
+        this.datos.set({
+          ingresosHoy: Number(res?.resumen?.ingresosHoyMonto ?? 0),
+          transaccionesHoy: Number(res?.resumen?.ventasHoyTotal ?? 0),
+          repuestosBajoStock: Number(res?.resumen?.repuestosStockCritico ?? 0),
+          totalRepuestosActivos: Number(
+            res?.resumen?.totalReferenciasActivas ?? 0,
+          ),
+          ventasPorMetodo: nuevosPagos,
+          topRepuestos: nuevosTop,
+        });
+
         this.isLoading.set(false);
       },
       error: () => {
+        this.datos.set(ESTADO_INICIAL_DASHBOARD);
+        this.notify.showError(
+          'No fue posible obtener las métricas actualizadas desde el servidor.',
+        );
         this.isLoading.set(false);
       },
     });
+  }
+
+  /**
+   * Normaliza la clase CSS de la barra de distribución según el medio de pago reportado.
+   */
+  obtenerClaseMetodoPago(metodo: string): string {
+    const valor: string = metodo.toLowerCase();
+    if (valor.includes('efectivo')) return 'efectivo';
+    if (valor.includes('transfer')) return 'transferencia';
+    return 'tarjeta';
   }
 }

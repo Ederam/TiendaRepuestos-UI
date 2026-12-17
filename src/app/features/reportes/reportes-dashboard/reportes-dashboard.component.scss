@@ -39,6 +39,11 @@
     }
   }
 
+  .loading-bar {
+    margin-bottom: 16px;
+    border-radius: 4px;
+  }
+
   // Tarjetas KPI Principales
   .kpis-grid {
     display: grid;
@@ -218,6 +223,13 @@
           border-radius: 12px;
           font-size: 0.75rem;
         }
+      }
+
+      .empty-state {
+        text-align: center;
+        color: #94a3b8;
+        font-size: 0.85rem;
+        padding: 20px 12px;
       }
     }
   }

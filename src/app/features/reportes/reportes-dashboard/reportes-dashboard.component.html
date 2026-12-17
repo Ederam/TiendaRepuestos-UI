@@ -12,6 +12,10 @@
         </button>
     </header>
 
+    @if (isLoading()) {
+    <mat-progress-bar mode="indeterminate" class="loading-bar"></mat-progress-bar>
+    }
+
     <!-- Tarjetas KPI -->
     @if (datos(); as info) {
     <section class="kpis-grid">
@@ -85,14 +89,20 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @for (item of info.topRepuestos; track item.codigo) {
+                        @for (item of info.topRepuestos; track item.productoId || item.codigo || $index) {
                         <tr>
-                            <td><span class="code-badge">{{ item.codigo }}</span></td>
-                            <td><strong class="item-name">{{ item.nombre }}</strong></td>
+                            <td><span class="code-badge notranslate" translate="no">{{ item.codigo }}</span></td>
+                            <td><strong class="item-name notranslate" translate="no">{{ item.nombre }}</strong></td>
                             <td><span class="text-muted">{{ item.linea }}</span></td>
                             <td class="text-center"><span class="qty-badge">{{ item.cantidadVendida }}</span></td>
                             <td class="text-right"><strong>{{ item.totalGenerado |
                                     currency:'COP':'symbol-narrow':'1.0-0' }}</strong></td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                Aún no se registran ventas de repuestos.
+                            </td>
                         </tr>
                         }
                     </tbody>
@@ -116,10 +126,15 @@
                             }}%)</strong>
                     </div>
                     <div class="progress-bar-custom">
-                        <div class="fill" [ngClass]="metodo.metodo.toLowerCase()" [style.width.%]="metodo.porcentaje">
+                        <div class="fill" [ngClass]="obtenerClaseMetodoPago(metodo.metodo)"
+                            [style.width.%]="metodo.porcentaje">
                         </div>
                     </div>
                     <small class="text-muted">{{ metodo.transacciones }} transacciones</small>
+                </div>
+                } @empty {
+                <div class="empty-state">
+                    No hay transacciones registradas por medio de pago.
                 </div>
                 }
             </div>
