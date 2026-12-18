@@ -82,10 +82,13 @@
     <section class="charts-grid">
         <!-- Top Repuestos Más Vendidos -->
         <div class="analytics-card">
-            <h3 class="card-title">
-                <mat-icon>trending_up</mat-icon>
-                <span>Top Repuestos Más Vendidos</span>
-            </h3>
+            <div class="card-title-header">
+                <h3 class="card-title">
+                    <mat-icon>trending_up</mat-icon>
+                    <span>Top Repuestos Más Vendidos</span>
+                </h3>
+                <span class="period-badge">Acumulado histórico</span>
+            </div>
 
             <div class="table-responsive">
                 <table class="report-table">
@@ -122,10 +125,16 @@
 
         <!-- Distribución por Medio de Pago -->
         <div class="analytics-card">
-            <h3 class="card-title">
-                <mat-icon>payments</mat-icon>
-                <span>Distribución por Medio de Pago</span>
-            </h3>
+            <div class="card-title-header">
+                <div class="card-title-stack">
+                    <h3 class="card-title">
+                        <mat-icon>payments</mat-icon>
+                        <span>Distribución por Medio de Pago</span>
+                    </h3>
+                    <small class="card-period-subtitle">Consolidado histórico de ventas completadas</small>
+                </div>
+                <span class="period-badge">Acumulado histórico</span>
+            </div>
 
             <div class="payment-stats-list">
                 @for (metodo of info.ventasPorMetodo; track metodo.metodo) {

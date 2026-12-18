@@ -4,6 +4,6 @@
  */
 export const environment = {
   production: true,
-  apiUrl: '/api',
+  apiUrl: 'https://macrolatas-api-pro.up.railway.app/api',
   useMocks: true,
 };

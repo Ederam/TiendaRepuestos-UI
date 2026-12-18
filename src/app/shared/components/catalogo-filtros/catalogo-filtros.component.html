@@ -1,5 +1,8 @@
-<div class="catalogo-filtros-wrapper" [class.mobile-mode]="isMobile()">
-    <!-- Cabecera colapsable exclusiva para móvil (< 768px) -->
+<div class="catalogo-filtros-wrapper"
+    [class.mobile-mode]="isMobile()"
+    [class.desktop-collapsed]="!isMobile() && !panelDesktopAbierto()">
+
+    <!-- MÓVIL (< 768px): Acordeón único compacto -->
     @if (isMobile()) {
     <div class="mobile-filters-header" role="button" tabindex="0" (click)="alternarPanelMovil()"
         (keydown.enter)="alternarPanelMovil()" (keydown.space)="$event.preventDefault(); alternarPanelMovil()"
@@ -23,12 +26,9 @@
             </mat-icon>
         </div>
     </div>
-    }
 
-    <!-- Contenido unificado de filas de chips (siempre visible en >= 768px, desplegable en < 768px) -->
-    @if (!isMobile() || panelMovilAbierto()) {
+    @if (panelMovilAbierto()) {
     <div class="filters-rows-container">
-        <!-- Fila 1: ORIGEN -->
         <div class="filter-row origin-row">
             <span class="row-label">ORIGEN:</span>
             <div class="chips-wrap">
@@ -44,7 +44,6 @@
             </div>
         </div>
 
-        <!-- Fila 2: MARCA -->
         <div class="filter-row brand-row">
             <span class="row-label">MARCA:</span>
             <div class="chips-wrap">
@@ -58,7 +57,6 @@
             </div>
         </div>
 
-        <!-- Fila 3: TIPO -->
         <div class="filter-row type-row">
             <span class="row-label">TIPO:</span>
             <div class="chips-wrap">
@@ -72,5 +70,97 @@
             </div>
         </div>
     </div>
+    }
+    } @else {
+    <!-- PORTÁTIL / ESCRITORIO (>= 768px): Barra compacta siempre visible (ORIGEN + Toggle "Filtros (N)") -->
+    <div class="desktop-top-bar">
+        <div class="filter-row origin-row origin-inline">
+            <span class="row-label">ORIGEN:</span>
+            <div class="chips-wrap">
+                @for (origen of filtrosOrigen; track origen.valor) {
+                <button type="button" class="filter-chip origin-chip notranslate" translate="no"
+                    [class.active]="origenSeleccionado() === origen.valor"
+                    [class.origin-own]="origen.valor === 'PROPIO'"
+                    [class.origin-ally]="origen.valor === 'ALIADO_EUROCAR'"
+                    (click)="origenChange.emit(origen.valor)">
+                    {{ origen.label }}
+                </button>
+                }
+            </div>
+        </div>
+
+        <div class="desktop-filter-controls">
+            <!-- Chips resumen de Marca/Tipo activos cuando el panel está oculto -->
+            @if (!panelDesktopAbierto()) {
+                @if (marcaSeleccionada()) {
+                <button type="button" class="active-summary-pill notranslate" translate="no"
+                    (click)="quitarMarca($event)" title="Quitar filtro de marca">
+                    <span>{{ marcaSeleccionada() }}</span>
+                    <mat-icon>close</mat-icon>
+                </button>
+                }
+                @if (tipoSeleccionado()) {
+                <button type="button" class="active-summary-pill notranslate" translate="no"
+                    (click)="quitarTipo($event)" title="Quitar filtro de tipo">
+                    <span>{{ tipoSeleccionado() }}</span>
+                    <mat-icon>close</mat-icon>
+                </button>
+                }
+            }
+
+            @if (totalFiltrosActivos() > 0) {
+            <button type="button" class="btn-clear-desktop" (click)="onLimpiar($event)">
+                Limpiar
+            </button>
+            }
+
+            <button type="button" class="btn-toggle-desktop-filters"
+                [class.has-active]="filtrosMarcaTipoActivos() > 0"
+                [attr.aria-expanded]="panelDesktopAbierto()"
+                (click)="alternarPanelDesktop()">
+                <mat-icon class="tune-icon">tune</mat-icon>
+                <span>
+                    {{ panelDesktopAbierto() ? 'Ocultar filtros' : 'Filtros' }}
+                    @if (filtrosMarcaTipoActivos() > 0) {
+                    ({{ filtrosMarcaTipoActivos() }})
+                    }
+                </span>
+                <mat-icon class="chevron-icon">
+                    {{ panelDesktopAbierto() ? 'expand_less' : 'expand_more' }}
+                </mat-icon>
+            </button>
+        </div>
+    </div>
+
+    <!-- Sección desplegable de MARCA y TIPO en Portátil / Escritorio -->
+    @if (panelDesktopAbierto()) {
+    <div class="filters-rows-container desktop-collapsible-rows">
+        <div class="filter-row brand-row">
+            <span class="row-label">MARCA:</span>
+            <div class="chips-wrap">
+                @for (marca of filtrosMarca; track marca.label) {
+                <button type="button" class="filter-chip brand-chip notranslate" translate="no"
+                    [class.active]="marcaSeleccionada() === marca.valor"
+                    (click)="marcaChange.emit(marca.valor)">
+                    {{ marca.label }}
+                </button>
+                }
+            </div>
+        </div>
+
+        <div class="filter-row type-row">
+            <span class="row-label">TIPO:</span>
+            <div class="chips-wrap">
+                @for (tipo of filtrosTipo; track tipo.label) {
+                <button type="button" class="filter-chip type-chip notranslate" translate="no"
+                    [class.active]="tipoSeleccionado() === tipo.valor"
+                    (click)="tipoChange.emit(tipo.valor)">
+                    {{ tipo.label }}
+                </button>
+                }
+            </div>
+        </div>
+    </div>
+    }
     }
 </div>

@@ -199,11 +199,47 @@
         padding: 14px;
       }
 
+      .card-title-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        margin-bottom: 16px;
+      }
+
+      .card-title-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+
+      .card-period-subtitle {
+        font-size: 0.74rem;
+        color: #94a3b8;
+        padding-left: 28px;
+      }
+
+      .period-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        color: #7dd3fc;
+        white-space: nowrap;
+      }
+
       .card-title {
         font-size: 1rem;
         font-weight: 700;
         color: #f8fafc;
-        margin: 0 0 16px 0;
+        margin: 0;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -213,6 +249,7 @@
           font-size: 20px;
           width: 20px;
           height: 20px;
+          flex-shrink: 0;
         }
       }
 

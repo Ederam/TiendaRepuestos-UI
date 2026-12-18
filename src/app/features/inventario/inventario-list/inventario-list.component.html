@@ -31,11 +31,12 @@
             }
         </div>
 
-        <!-- Filtros Unificados de Origen, Marca y Tipo (compartidos con /pos) -->
+        <!-- Filtros Unificados de Origen, Marca y Tipo (colapsables con un clic) -->
         <app-catalogo-filtros
             [origenSeleccionado]="filtroOrigenSeleccionado()"
             [marcaSeleccionada]="filtroMarcaSeleccionada()"
             [tipoSeleccionado]="filtroTipoSeleccionado()"
+            storageKeyDesktop="macrolatas_inv_filtros_open"
             (origenChange)="seleccionarFiltroOrigen($event)"
             (marcaChange)="seleccionarFiltroMarca($event)"
             (tipoChange)="seleccionarFiltroTipo($event)"

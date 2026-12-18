@@ -1,4 +1,5 @@
-:host {
+:host,
+.catalog-container {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -14,19 +15,8 @@
 
 .catalog-container {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
   width: 100%;
-  max-width: 100%;
   gap: 10px;
-  overflow: hidden;
-
-  @media (max-width: 1023.98px) {
-    flex: none;
-    overflow: visible;
-  }
 }
 
 // Clases compartidas (Tarjetas y Lista)
@@ -511,12 +501,6 @@
       cursor: not-allowed;
     }
 
-    &.btn-row-completed[disabled] {
-      color: #6ee7b7 !important;
-      background: rgba(52, 211, 153, 0.12) !important;
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      cursor: default;
-    }
     &.btn-add-completed[disabled] {
       color: #34d399 !important;
       background: rgba(52, 211, 153, 0.14) !important;
@@ -558,10 +542,17 @@
   cursor: pointer;
   transition: all 0.15s ease;
   box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
 
+  // En móvil (< 768px / iPhone 16 393px): apilar en 3 filas legibles (Cabecera, Cuerpo 100%, Pie)
   @media (max-width: 767.98px) {
-    flex-wrap: wrap;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+    column-gap: 10px;
+    padding: 12px;
+    align-items: center;
   }
 
   &:hover:not(.disabled-row) {
@@ -603,22 +594,42 @@
   min-width: 85px;
   flex-shrink: 0;
   text-align: center;
+
+  @media (max-width: 767.98px) {
+    grid-column: 1 / 2;
+    grid-row: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: left;
+  }
 }
 
 .row-col-details {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
+
+  @media (max-width: 767.98px) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+  }
 
   .row-prod-title {
     font-size: 0.9rem;
     font-weight: 700;
     color: #ffffff;
     margin: 0;
-    line-height: 1.3;
-    word-break: break-word;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 
   .row-meta {
@@ -632,17 +643,46 @@
 .row-col-stock {
   flex-shrink: 0;
   text-align: right;
+
+  @media (max-width: 767.98px) {
+    grid-column: 2 / 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+}
+
+.row-col-price,
+.row-col-action {
+  flex-shrink: 0;
+
+  @media (max-width: 767.98px) {
+    grid-row: 3;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+  }
 }
 
 .row-col-price {
   min-width: 90px;
-  flex-shrink: 0;
   text-align: right;
+
+  @media (max-width: 767.98px) {
+    grid-column: 1 / 2;
+    min-width: 0;
+    text-align: left;
+  }
 }
 
 .row-col-action {
-  flex-shrink: 0;
   align-self: center;
+
+  @media (max-width: 767.98px) {
+    grid-column: 2 / 3;
+    justify-content: flex-end;
+  }
 
   .btn-add-row {
     background: #2563eb;

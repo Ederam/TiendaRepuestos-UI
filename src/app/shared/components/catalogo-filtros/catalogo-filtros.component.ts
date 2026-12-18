@@ -1,13 +1,15 @@
 /**
  * @fileoverview Componente compartido y unificado de filtros rápidos (ORIGEN, MARCA y TIPO)
  * para las vistas de Punto de Venta (/pos) e Inventario (/inventario).
- * - En escritorio/portátil (>= 768px): muestra chips con flex-wrap limpio y aireado.
- * - En móvil (< 768px): colapsa en un panel desplegable con contador de filtros activos
- *   y chips en wrap ordenado sin scroll horizontal.
+ * - En escritorio/portátil (>= 768px): barra superior compacta con ORIGEN + botón toggle
+ *   "Filtros (N)" que permite ocultar o desplegar MARCA y TIPO con un clic para maximizar
+ *   el espacio vertical de resultados.
+ * - En móvil (< 768px): colapsa todos los filtros en un acordeón limpio sin scroll horizontal.
  */
 
 import {
   Component,
+  OnInit,
   computed,
   inject,
   input,
@@ -37,7 +39,7 @@ const MOBILE_FILTER_BREAKPOINT = '(max-width: 767.98px)';
   templateUrl: './catalogo-filtros.component.html',
   styleUrl: './catalogo-filtros.component.scss',
 })
-export class CatalogoFiltrosComponent {
+export class CatalogoFiltrosComponent implements OnInit {
   private readonly breakpointObserver: BreakpointObserver =
     inject(BreakpointObserver);
 
@@ -45,6 +47,12 @@ export class CatalogoFiltrosComponent {
   readonly origenSeleccionado = input<FiltroOrigenValor>('');
   readonly marcaSeleccionada = input<string>('');
   readonly tipoSeleccionado = input<string>('');
+
+  /** Permite iniciar MARCA y TIPO colapsados en portátil/escritorio (ideal para /pos con ticket abierto) */
+  readonly colapsadoInicialDesktop = input<boolean>(false);
+
+  /** Clave opcional en localStorage para recordar la preferencia de colapso en escritorio */
+  readonly storageKeyDesktop = input<string>('');
 
   /** Eventos emitidos al cambiar cualquier filtro o restablecerlos */
   readonly origenChange = output<FiltroOrigenValor>();
@@ -61,13 +69,24 @@ export class CatalogoFiltrosComponent {
   /** Determina si el viewport activo corresponde a móvil (< 768px) */
   readonly isMobile: WritableSignal<boolean> = signal<boolean>(false);
 
-  /** Controla la expansión del acordeón de filtros en móvil */
+  /** Controla la expansión del acordeón completo en móvil (< 768px) */
   readonly panelMovilAbierto: WritableSignal<boolean> = signal<boolean>(false);
 
-  /** Contador reactivo de filtros actualmente aplicados */
+  /** Controla la expansión de MARCA y TIPO en portátil/escritorio (>= 768px) */
+  readonly panelDesktopAbierto: WritableSignal<boolean> = signal<boolean>(true);
+
+  /** Contador total de filtros activos (Origen + Marca + Tipo) */
   readonly totalFiltrosActivos = computed<number>(() => {
     let total: number = 0;
     if (this.origenSeleccionado()) total++;
+    if (this.marcaSeleccionada()) total++;
+    if (this.tipoSeleccionado()) total++;
+    return total;
+  });
+
+  /** Contador de filtros activos dentro de la sección colapsable de escritorio (Marca + Tipo) */
+  readonly filtrosMarcaTipoActivos = computed<number>(() => {
+    let total: number = 0;
     if (this.marcaSeleccionada()) total++;
     if (this.tipoSeleccionado()) total++;
     return total;
@@ -85,12 +104,55 @@ export class CatalogoFiltrosComponent {
       });
   }
 
+  ngOnInit(): void {
+    const key: string = this.storageKeyDesktop().trim();
+    if (key) {
+      try {
+        const guardado: string | null = localStorage.getItem(key);
+        if (guardado === 'true' || guardado === 'false') {
+          this.panelDesktopAbierto.set(guardado === 'true');
+          return;
+        }
+      } catch {
+        // Ignorar restricciones de almacenamiento
+      }
+    }
+    this.panelDesktopAbierto.set(!this.colapsadoInicialDesktop());
+  }
+
   /** Alterna el panel desplegable de filtros en pantallas móviles */
   alternarPanelMovil(): void {
     this.panelMovilAbierto.update((abierto: boolean) => !abierto);
   }
 
-  /** Limpia los filtros activos sin colapsar/expandir inesperadamente el acordeón */
+  /** Alterna la visibilidad de MARCA y TIPO en portátil/escritorio */
+  alternarPanelDesktop(): void {
+    const siguiente: boolean = !this.panelDesktopAbierto();
+    this.panelDesktopAbierto.set(siguiente);
+
+    const key: string = this.storageKeyDesktop().trim();
+    if (key) {
+      try {
+        localStorage.setItem(key, String(siguiente));
+      } catch {
+        // Ignorar restricciones de almacenamiento
+      }
+    }
+  }
+
+  /** Quita rápidamente el filtro de marca desde el resumen compacto */
+  quitarMarca(event: Event): void {
+    event.stopPropagation();
+    this.marcaChange.emit('');
+  }
+
+  /** Quita rápidamente el filtro de tipo desde el resumen compacto */
+  quitarTipo(event: Event): void {
+    event.stopPropagation();
+    this.tipoChange.emit('');
+  }
+
+  /** Limpia todos los filtros activos sin alterar el estado del panel */
   onLimpiar(event: Event): void {
     event.stopPropagation();
     this.limpiar.emit();
