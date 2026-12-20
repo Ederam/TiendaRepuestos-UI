@@ -14,6 +14,7 @@ import {
   VendedorResumen,
 } from '../../models/auth.models';
 import { ROLES, RolUsuario } from '../../constants/roles.constants';
+import { environment } from '../../../../environments/environment';
 
 const TOKEN_KEY = 'TR_AUTH_TOKEN';
 const USER_KEY = 'TR_AUTH_USER';
@@ -102,8 +103,8 @@ export abstract class AuthService {
     const token = this._token();
     if (!token) return true;
 
-    // Si es un token mock de desarrollo, consideramos que no expira
-    if (token.startsWith('mock-jwt-token')) return false;
+    // Los tokens mock solo son válidos cuando la app corre explícitamente en modo mock
+    if (token.startsWith('mock-jwt-token')) return !environment.useMocks;
 
     const decoded = this.decodificarPayloadJwt(token);
     if (!decoded) return true;

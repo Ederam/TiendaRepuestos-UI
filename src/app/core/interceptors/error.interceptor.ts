@@ -5,12 +5,12 @@
 
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { NotificationService } from '../services/notification.service';
+import { AuthService } from '../services/auth/auth.service';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-  const router: Router = inject(Router);
+  const authService: AuthService = inject(AuthService);
   const notify: NotificationService = inject(NotificationService);
 
   return next(req).pipe(
@@ -27,8 +27,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         if (!req.url.includes('/Auth/login')) {
           mensajeAmigable =
             'Su sesión ha finalizado. Por favor ingrese de nuevo.';
-          localStorage.removeItem('token');
-          router.navigate(['/auth/login']);
+          authService.logout();
         } else {
           mensajeAmigable = 'Correo electrónico o contraseña incorrectos.';
         }

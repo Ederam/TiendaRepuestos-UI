@@ -61,13 +61,14 @@ main {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8) !important;
 
     .menu-user-header {
-      display: flex;
-      flex-direction: column;
+      display: flex !important;
+      flex-direction: column !important;
       gap: 4px;
       padding: 12px 16px;
       min-width: 220px;
 
       strong {
+        display: block;
         font-size: 0.92rem;
         font-weight: 700;
         color: #f8fafc;
@@ -75,6 +76,7 @@ main {
       }
 
       small {
+        display: block;
         font-size: 0.78rem;
         color: #94a3b8;
         line-height: 1.25;
@@ -282,6 +284,41 @@ main {
 .mat-mdc-slide-toggle {
   .mdc-label {
     color: #cbd5e1 !important;
+  }
+}
+
+// Botón corporativo homologado de recarga ("Actualizar") en Reportes e Historial
+button.btn-refresh-action.mat-mdc-unelevated-button {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.2px;
+  height: 40px;
+  padding: 0 16px !important;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.28) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  .mat-icon {
+    color: #ffffff !important;
+    margin-right: 6px;
+  }
+
+  &:hover:not([disabled]) {
+    background-color: #0369a1 !important;
+    border-color: #38bdf8 !important;
+  }
+
+  &[disabled] {
+    background-color: #1e293b !important;
+    color: #64748b !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: none !important;
+
+    .mat-icon {
+      color: #64748b !important;
+    }
   }
 }
 

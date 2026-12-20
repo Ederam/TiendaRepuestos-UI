@@ -16,7 +16,7 @@
                 <mat-icon>point_of_sale</mat-icon>
                 <span>Volver al POS</span>
             </a>
-            <button mat-flat-button color="primary" (click)="cargarHistorial()" [disabled]="isLoading()">
+            <button mat-flat-button type="button" (click)="cargarHistorial()" [disabled]="isLoading()" class="btn-refresh-action">
                 <mat-icon>refresh</mat-icon>
                 <span>Actualizar</span>
             </button>

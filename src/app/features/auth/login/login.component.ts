@@ -25,6 +25,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ROLES } from '../../../core/constants/roles.constants';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -48,6 +49,9 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly notify = inject(NotificationService);
+
+  /** Habilita accesos rápidos de demostración únicamente cuando useMocks === true */
+  readonly isMockMode: boolean = environment.useMocks;
 
   /** Signal para controlar el estado de carga visual en el botón de submit */
   readonly isLoading = signal<boolean>(false);

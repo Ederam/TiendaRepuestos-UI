@@ -6,9 +6,9 @@
             <p class="subtitle">Monitoreo de ingresos, rotación de latas y control de inventario.</p>
         </div>
 
-        <button mat-stroked-button (click)="cargarMetricas()" [disabled]="isLoading()" class="btn-refresh">
+        <button mat-flat-button type="button" (click)="cargarMetricas()" [disabled]="isLoading()" class="btn-refresh-action">
             <mat-icon>refresh</mat-icon>
-            <span>Actualizar Datos</span>
+            <span>Actualizar</span>
         </button>
     </header>
 

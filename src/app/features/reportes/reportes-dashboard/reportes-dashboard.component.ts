@@ -110,7 +110,7 @@ export class ReportesDashboardComponent implements OnInit {
             codigo: item.codigo || '—',
             nombre: item.nombre || 'Repuesto',
             cantidadVendida: Number(item.unidadesVendidas ?? 0),
-            linea: item.categoria || 'General',
+            linea: this.resolverEtiquetaLinea(item.categoria, item.origen),
             totalGenerado: Number(item.ingresosGenerados ?? 0),
           }),
         );
@@ -157,5 +157,26 @@ export class ReportesDashboardComponent implements OnInit {
         this.isLoading.set(false);
       },
     });
+  }
+
+  /**
+   * Resuelve una etiqueta legible para la columna Línea cuando el repuesto proviene
+   * de carga masiva sin categoría relacional asignada ("Sin Categoría").
+   */
+  private resolverEtiquetaLinea(categoria?: string, origen?: string): string {
+    const catLimpia: string = (categoria ?? '').trim();
+    if (catLimpia && catLimpia.toLowerCase() !== 'sin categoría' && catLimpia.toLowerCase() !== 'sin categoria') {
+      return catLimpia;
+    }
+
+    const origenLimpio: string = (origen ?? '').trim().toUpperCase();
+    if (origenLimpio.startsWith('PROPIO')) {
+      return 'Colisión · MACROLATAS';
+    }
+    if (origenLimpio) {
+      return `Colisión · ${origenLimpio.replace(/^ALIADO_/i, '')}`;
+    }
+
+    return 'Colisión General';
   }
 }
